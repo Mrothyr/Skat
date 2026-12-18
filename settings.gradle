@@ -1,0 +1,34 @@
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "Skat"
+include ':app'
+
+def formaDir = providers.gradleProperty("formaDir").getOrElse("../Forma")
+includeBuild(formaDir) {
+    dependencySubstitution {
+        substitute module('net.meekorah.forma:forma-core') using project(':forma-core')
+        substitute module('net.meekorah.forma:forma-theme') using project(':forma-theme')
+        substitute module('net.meekorah.forma:forma-components') using project(':forma-components')
+        substitute module('net.meekorah.forma:forma-screens') using project(':forma-screens')
+        substitute module('net.meekorah.forma:forma-provider') using project(':forma-provider')
+    }
+}

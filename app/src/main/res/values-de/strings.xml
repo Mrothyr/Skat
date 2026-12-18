@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setup screen -->
+    <string name="setup_title">Skat-Tischabrechnung</string>
+    <string name="setup_player_count">Spieleranzahl</string>
+    <string name="setup_player_names">Spielernamen</string>
+    <string name="player_label">Spieler %1$d</string>
+    <string name="setup_start">Spiel starten</string>
+
+    <!-- Table screen -->
+    <string name="table_title">Skat-Tisch</string>
+    <string name="table_back_cd">Zurück zur Einrichtung</string>
+    <string name="table_pdf_cd">Spielliste als PDF</string>
+    <string name="table_add_round_cd">Runde eintragen</string>
+    <string name="table_empty_title">Noch keine Runden</string>
+    <string name="table_empty_message">Tippe auf +, um die erste Runde einzutragen.</string>
+
+    <string name="leave_title">Zur Einrichtung zurück?</string>
+    <string name="leave_message">Der aktuelle Spielstand geht verloren, sobald ein neues Spiel gestartet wird.</string>
+    <string name="leave_confirm">Zurück</string>
+    <string name="leave_cancel">Abbrechen</string>
+
+    <!-- Round entry sheet -->
+    <string name="round_title">Runde %1$d</string>
+    <string name="round_soloist">Solist</string>
+    <string name="round_game_type">Spieltyp</string>
+    <string name="round_suit">Farbe</string>
+    <string name="round_null_variant">Null-Variante</string>
+    <string name="round_factor">Spitzen + Spiel</string>
+    <string name="round_announcements">Ansagen</string>
+    <string name="round_bid">Reizwert</string>
+    <string name="round_result">Ergebnis</string>
+    <string name="round_won">Gewonnen</string>
+    <string name="round_lost">Verloren</string>
+    <string name="round_game_value">Spielwert:</string>
+    <string name="round_overbid">Überreizt!</string>
+    <string name="round_confirm">Runde eintragen</string>
+
+
+    <string name="game_suit">Farbe</string>
+
+    <string name="mod_hand_desc">Ohne Skataufnahme</string>
+    <string name="mod_schneider_desc">Gegner unter 30 Augen</string>
+    <string name="mod_schwarz_desc">Alle Stiche</string>
+    <string name="mod_ouvert_desc">Offene Karten</string>
+
+    <!-- PDF scoresheet -->
+    <string name="pdf_title">Skat-Spielliste</string>
+    <string name="pdf_subtitle">%1$s-Wertung · %2$d Spieler · %3$s</string>
+    <string name="pdf_col_no">Nr.</string>
+    <string name="pdf_col_soloist">Solist</string>
+    <string name="pdf_col_game">Spiel</string>
+    <string name="pdf_col_factor">Faktor</string>
+    <string name="pdf_col_mods">Ansagen</string>
+    <string name="pdf_col_value">Wert</string>
+    <string name="pdf_col_result">Erg.</string>
+    <string name="pdf_total">Summe</string>
+    <string name="pdf_games_won">Gewonnen</string>
+    <string name="pdf_games_lost">Verloren</string>
+    <string name="pdf_legend_1">S1–S%1$d = Solist · Faktor = Spitzen + Spiel · H = Hand, S = Schneider, SA = Schneider angesagt, Sw = Schwarz, SwA = Schwarz angesagt, O = Ouvert</string>
+    <string name="pdf_legend_2">G = gewonnen, V = verloren, Ü = überreizt · fett = Solist</string>
+    <string name="pdf_saved">Gespeichert in Downloads: %1$s</string>
+    <string name="pdf_save_failed">PDF konnte nicht gespeichert werden</string>
+</resources>
