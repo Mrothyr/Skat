@@ -19,6 +19,8 @@ class GameResult(
     val markers: List<String>,
     val badges: List<String>,
     val notes: List<String>,
+    /** Values of fields marked showInSheet, in field order, separated by spaces. */
+    val details: String,
 )
 
 enum class Reason { UNKNOWN_TYPE, NOT_AVAILABLE, INVALID_FIELD, OBLIGATION, VALIDATION, EVAL_ERROR, SHEET_FULL }
@@ -164,7 +166,7 @@ class TableEngine(
     fun enter(input: GameInput): EnterResult {
         if (complete) return EnterResult.Rejected(Reason.SHEET_FULL, "The sheet is complete")
         return try {
-            evaluate(input)
+            evaluate(input, commit = true)
         } catch (e: EvalError) {
             EnterResult.Rejected(Reason.EVAL_ERROR, e.message ?: "Evaluation error")
         } catch (e: ArithmeticException) {
@@ -174,7 +176,7 @@ class TableEngine(
 
     private fun reject(reason: Reason, msg: String) = EnterResult.Rejected(reason, msg)
 
-    private fun evaluate(input: GameInput): EnterResult {
+    private fun evaluate(input: GameInput, commit: Boolean): EnterResult {
         val gameNo = nextGameNo
         val gt = def.gameType(input.gameType) ?: return reject(Reason.UNKNOWN_TYPE, "Unknown game type '${input.gameType}'")
         val st = state.copy()
@@ -191,60 +193,9 @@ class TableEngine(
         vars["gameType.id"] = gt.id
         vars["gameType.group"] = gt.group
         env.ancestors = gt.ancestors
-        val known = def.fields.map { it.id }.toSet()
-        for (k in input.fields.keys) if (k !in known) return reject(Reason.INVALID_FIELD, "Unknown field '$k'")
-        val effective = LinkedHashMap<String, Any>()
-        val activeMask = vars["active"] as Int
-        val allMask = vars["all"] as Int
-        for (f in def.fields) {
-            val applies = f.appliesTo?.let { it.ev(env) as Boolean } ?: true
-            var value: Any = f.default
-            if (!applies) {
-                if (f.id in input.fields) return reject(Reason.INVALID_FIELD, "Field '${f.id}' does not apply to '${gt.id}'")
-            } else {
-                val enabled = f.enabledWhen?.let { it.ev(env) as Boolean } ?: true
-                if (enabled) {
-                    val given = input.fields[f.id]
-                    val pool = if (f.from == "active") activeMask else allMask
-                    when (f.type) {
-                        FieldType.BOOL -> if (given != null) value = given as? Boolean ?: return badField(f)
-                        FieldType.INT -> if (given != null) {
-                            val n = given as? Int ?: return badField(f)
-                            if (n < f.min || n > f.max) return badField(f)
-                            value = n
-                        }
-                        FieldType.ENUM -> if (given != null) {
-                            val s = given as? String ?: return badField(f)
-                            if (f.options.none { it.id == s }) return badField(f)
-                            value = s
-                        }
-                        FieldType.PLAYER -> if (given == null) {
-                            if (!f.optional) return reject(Reason.INVALID_FIELD, "Field '${f.id}' is required")
-                        } else {
-                            val p = given as? Int ?: return badField(f)
-                            if (p < 0 || p >= playerCount || (pool shr p) and 1 == 0) return badField(f)
-                            value = p
-                        }
-                        FieldType.PLAYER_SET -> if (given != null) {
-                            val items = (given as? Collection<*>) ?: return badField(f)
-                            var mask = 0
-                            for (x in items) {
-                                val p = x as? Int ?: return badField(f)
-                                if (p < 0 || p >= playerCount || (pool shr p) and 1 == 0) return badField(f)
-                                mask = mask or (1 shl p)
-                            }
-                            value = mask
-                        }
-                    }
-                }
-                effective[f.id] = value
-            }
-            vars[f.id] = value
-            if (f.type == FieldType.ENUM) {
-                val opt = f.options.first { it.id == value }
-                for ((k, v) in opt.props) vars["${f.id}.$k"] = v
-            }
-        }
+        val res = resolveFields(gt, input.fields, env, lenient = false)
+        res.error?.let { return it }
+        val effective = res.effective
 
         // step 1 (cont.): obligations, validations
         for (o in def.obligations) {
@@ -307,12 +258,17 @@ class TableEngine(
             }
         }
 
+        // build the result
+        val details = detailsOf(gt, effective)
+        val result0 = GameResult(
+            gameNo, gt, dealerOf(gameNo), effective, value, lost, outcome, deltas, totals.copyOf(), markers, badges, notes, details,
+        )
+        if (!commit) return EnterResult.Ok(result0)
+
         // commit
         state = st
         for (p in 0 until playerCount) totalsArr[p] = totals[p]
-        val result = GameResult(
-            gameNo, gt, dealerOf(gameNo), effective, value, lost, outcome, deltas, totals.copyOf(), markers, badges, notes,
-        )
+        val result = result0
         resultList.add(result)
 
         // step 8: end of sheet
@@ -326,7 +282,107 @@ class TableEngine(
         return EnterResult.Ok(result)
     }
 
-    private fun badField(f: Field) = reject(Reason.INVALID_FIELD, "Invalid value for field '${f.id}'")
+    private fun detailsOf(gt: GameTypeDef, effective: Map<String, Any>): String {
+        val parts = ArrayList<String>()
+        for (f in def.fields) {
+            if (!f.showInSheet || f.id !in effective) continue
+            val v = effective[f.id]!!
+            val abbr = f.abbr ?: ""
+            when (f.type) {
+                FieldType.ENUM -> parts.add(f.options.first { it.id == v }.label.get(lang))
+                FieldType.INT -> parts.add("$abbr$v")
+                FieldType.PLAYER -> if ((v as Int) >= 0) parts.add("$abbr${v + 1}")
+                FieldType.PLAYER_SET -> {
+                    val mask = v as Int
+                    if (mask != 0) parts.add(abbr + (0 until playerCount).filter { (mask shr it) and 1 == 1 }.joinToString(",") { "${it + 1}" })
+                }
+                FieldType.BOOL -> {}
+            }
+        }
+        return parts.joinToString(" ")
+    }
+
+    /** Applicability, activity and effective value of one field for a game type. */
+    class FieldStatus(val field: Field, val applies: Boolean, val enabled: Boolean, val value: Any)
+
+    private class Resolution(val effective: LinkedHashMap<String, Any>, val status: List<FieldStatus>, val error: EnterResult.Rejected?)
+
+    /**
+     * Resolves the effective value of every field (spec section 5) and stores it in [env].
+     * Strict mode rejects invalid input; lenient mode ignores it (used for the entry form).
+     */
+    private fun resolveFields(gt: GameTypeDef, given: Map<String, Any>, env: Env, lenient: Boolean): Resolution {
+        val vars = env.vars
+        val known = def.fields.map { it.id }.toSet()
+        if (!lenient) for (k in given.keys) if (k !in known) return Resolution(LinkedHashMap(), emptyList(), reject(Reason.INVALID_FIELD, "Unknown field '$k'"))
+        val effective = LinkedHashMap<String, Any>()
+        val status = ArrayList<FieldStatus>()
+        val activeMask = vars["active"] as Int
+        val allMask = vars["all"] as Int
+        fun bad(f: Field, msg: String = "Invalid value for field '${f.id}'") = Resolution(effective, status, reject(Reason.INVALID_FIELD, msg))
+        for (f in def.fields) {
+            val applies = f.appliesTo?.let { it.ev(env) as Boolean } ?: true
+            var enabled = false
+            var value: Any = f.default
+            if (!applies) {
+                if (!lenient && f.id in given) return bad(f, "Field '${f.id}' does not apply to '${gt.id}'")
+            } else {
+                enabled = f.enabledWhen?.let { it.ev(env) as Boolean } ?: true
+                if (enabled) {
+                    val g = given[f.id]
+                    val pool = if (f.from == "active") activeMask else allMask
+                    when (f.type) {
+                        FieldType.BOOL -> if (g is Boolean) value = g else if (g != null && !lenient) return bad(f)
+                        FieldType.INT -> if (g is Int && g >= f.min && g <= f.max) value = g else if (g != null && !lenient) return bad(f)
+                        FieldType.ENUM -> if (g is String && f.options.any { it.id == g }) value = g else if (g != null && !lenient) return bad(f)
+                        FieldType.PLAYER -> {
+                            if (g is Int && g >= 0 && g < playerCount && (pool shr g) and 1 == 1) value = g
+                            else if (g != null && !lenient) return bad(f)
+                            else if (g == null && !f.optional && !lenient) {
+                                return Resolution(effective, status, reject(Reason.INVALID_FIELD, "Field '${f.id}' is required"))
+                            }
+                        }
+                        FieldType.PLAYER_SET -> if (g != null) {
+                            var mask = 0
+                            var ok = g is Collection<*>
+                            if (g is Collection<*>) for (x in g) {
+                                if (x is Int && x >= 0 && x < playerCount && (pool shr x) and 1 == 1) mask = mask or (1 shl x) else ok = false
+                            }
+                            if (ok) value = mask else if (!lenient) return bad(f)
+                        }
+                    }
+                }
+                effective[f.id] = value
+            }
+            status.add(FieldStatus(f, applies, enabled, value))
+            vars[f.id] = value
+            if (f.type == FieldType.ENUM) {
+                val opt = f.options.first { it.id == value }
+                for ((k, v) in opt.props) vars["${f.id}.$k"] = v
+            }
+        }
+        return Resolution(effective, status, null)
+    }
+
+    /** Field states for the entry form of [gameTypeId] with the values chosen so far (lenient). */
+    fun fieldStatus(gameTypeId: String, given: Map<String, Any>): List<FieldStatus> {
+        val gt = def.gameType(gameTypeId) ?: return emptyList()
+        val env = newEnv(nextGameNo, state, totalsArr)
+        env.vars["gameType.id"] = gt.id
+        env.vars["gameType.group"] = gt.group
+        env.ancestors = gt.ancestors
+        return try { resolveFields(gt, given, env, lenient = true).status } catch (_: EvalError) { emptyList() }
+    }
+
+    /** Evaluates a game exactly like [enter] but does not change the table. */
+    fun preview(input: GameInput): EnterResult {
+        if (complete) return EnterResult.Rejected(Reason.SHEET_FULL, "The sheet is complete")
+        return try { evaluate(input, commit = false) } catch (e: EvalError) {
+            EnterResult.Rejected(Reason.EVAL_ERROR, e.message ?: "Evaluation error")
+        } catch (e: ArithmeticException) {
+            EnterResult.Rejected(Reason.EVAL_ERROR, "Arithmetic error")
+        }
+    }
 
     private class Pending(val action: ActionC, val args: List<Any>)
 

@@ -48,6 +48,7 @@ class Field(
     val label: LText,
     val help: LText?,
     val abbr: String?,
+    val showInSheet: Boolean,
     val appliesTo: Compiled?,
     val enabledWhen: Compiled?,
 ) {
@@ -311,8 +312,9 @@ object DefinitionLoader {
                 val help = f.text("help")
                 f.text("description")
                 val abbr = f.str("abbr")
-                if (abbr != null && type != FieldType.BOOL) f.fail("abbr nur bei bool")
                 if (abbr != null && (abbr.isEmpty() || abbr.length > 4)) f.fail("abbr hat 1 bis 4 Zeichen")
+                val showInSheet = f.bool("showInSheet") ?: false
+                if (showInSheet && type == FieldType.BOOL) f.fail("showInSheet nicht bei bool (abbr nutzen)")
                 val min = f.int("min")
                 val max = f.int("max")
                 if (type == FieldType.INT) {
@@ -380,7 +382,7 @@ object DefinitionLoader {
                 )
                 val enabled = f.str("enabledWhen")?.let { Expr.compile(it, enabledScope, T.BOOL) }
                 f.done()
-                val field = Field(fid, type, min ?: 0, max ?: 0, options, from ?: "all", optional, default, label, help, abbr, applies, enabled)
+                val field = Field(fid, type, min ?: 0, max ?: 0, options, from ?: "all", optional, default, label, help, abbr, showInSheet, applies, enabled)
                 fields.add(field)
                 fieldTypes[fid] = field.valueType
                 for (opt in options) for ((k, v) in opt.props) {

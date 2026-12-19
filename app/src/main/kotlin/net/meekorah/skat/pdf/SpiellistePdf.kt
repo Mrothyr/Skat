@@ -11,19 +11,30 @@ import com.google.zxing.WriterException
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import net.meekorah.skat.R
-import net.meekorah.skat.export.SpiellisteQr
-import net.meekorah.skat.model.GameType
-import net.meekorah.skat.model.Player
-import net.meekorah.skat.model.Round
+import net.meekorah.skat.table.Definition
+import net.meekorah.skat.table.FieldType
+import net.meekorah.skat.table.GameResult
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Everything the scoresheet shows; derived from the table definition and the played games. */
+class SheetData(
+    val definition: Definition,
+    val results: List<GameResult>,
+    val totals: List<Int>,
+    val playerCount: Int,
+    val sheetGames: Int,
+    val lang: String,
+    /** QR payload (see SpielprotokollQr); null to omit the code. */
+    val qrPayload: ByteArray?,
+)
+
 /**
- * Renders the table as a single A4 portrait page in the style of the
- * official Skat Spielliste: one row per game, one score column per player,
- * footer with totals and won/lost counts. Player columns are labelled
- * "Spieler 1" ... "Spieler N" / "Player 1" ... (names entered in the app are not used).
+ * Renders the table as a single A4 portrait page in the style of the official Skat Spielliste.
+ * The columns follow from the definition (spec section 10): number, game type name, listed fields
+ * ("details"), abbreviations, value and outcome, then one score column per player. Player columns are
+ * labelled "Spieler 1" ... "Spieler N" / "Player 1" ... (names entered in the app are not used).
  */
 object SpiellistePdf {
 
@@ -32,34 +43,35 @@ object SpiellistePdf {
     private const val MARGIN = 28f
     private const val HEADER_H = 22f
     private const val FOOTER_ROW_H = 16f
-    private const val LEGEND_H = 30f
+    private const val LEGEND_LINES = 5
+    private const val LEGEND_LINE_H = 9f
     private const val QR_SIZE = 76f
     private const val TOP = 112f
 
-    private val fixedColWidths = listOf(20f, 32f, 74f, 28f, 56f, 30f, 24f)
+    private val fixedColWidths = listOf(20f, 78f, 90f, 54f, 32f, 26f)
 
-    fun create(context: Context, players: List<Player>, rounds: List<Round>, maxRounds: Int): PdfDocument {
+    fun create(context: Context, data: SheetData): PdfDocument {
         val doc = PdfDocument()
         val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, 1).create())
-        draw(context, page.canvas, players, rounds, maxRounds)
+        draw(context, page.canvas, data)
         doc.finishPage(page)
         return doc
     }
 
-    private fun draw(ctx: Context, c: Canvas, players: List<Player>, rounds: List<Round>, maxRounds: Int) {
-        val n = players.size
+    private fun draw(ctx: Context, c: Canvas, d: SheetData) {
+        val n = d.playerCount
+        val def = d.definition
         val fixedCols = listOf(
-            R.string.pdf_col_no, R.string.pdf_col_soloist, R.string.pdf_col_game, R.string.pdf_col_factor,
-            R.string.pdf_col_mods, R.string.pdf_col_value, R.string.pdf_col_result
+            R.string.pdf_col_no, R.string.pdf_col_game, R.string.pdf_col_details,
+            R.string.pdf_col_marks, R.string.pdf_col_value, R.string.pdf_col_result,
         ).map { ctx.getString(it) }.zip(fixedColWidths)
         val labels = List(n) { ctx.getString(R.string.player_label, it + 1) }
-        val rowCount = maxOf(maxRounds, rounds.size)
+        val rowCount = maxOf(d.sheetGames, d.results.size)
 
         val tableW = PAGE_W - 2 * MARGIN
         val fixedW = fixedCols.sumOf { it.second.toDouble() }.toFloat()
         val playerW = (tableW - fixedW) / n
 
-        // x positions of column edges
         val edges = ArrayList<Float>()
         var x = MARGIN
         edges.add(x)
@@ -67,7 +79,7 @@ object SpiellistePdf {
         repeat(n) { x += playerW; edges.add(x) }
         val tableRight = edges.last()
 
-        val footerH = FOOTER_ROW_H * 3 + LEGEND_H
+        val footerH = FOOTER_ROW_H + LEGEND_LINES * LEGEND_LINE_H + 8f
         val avail = PAGE_H - MARGIN - TOP - HEADER_H - footerH
         val rowH = minOf(18f, avail / rowCount)
         val textSize = minOf(9f, rowH * 0.72f)
@@ -80,7 +92,6 @@ object SpiellistePdf {
         val bold = Paint(text).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
         val head = Paint(bold).apply { this.textSize = 8f }
 
-        // Title
         val title = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFF000000.toInt(); this.textSize = 18f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -88,85 +99,92 @@ object SpiellistePdf {
         c.drawText(ctx.getString(R.string.pdf_title), MARGIN, MARGIN + 18f, title)
         val sub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); this.textSize = 9f }
         val date = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date())
-        val system = if (n <= 3) "Seeger" else "Seeger-Fabian"
-        c.drawText(ctx.getString(R.string.pdf_subtitle, system, n, date), MARGIN, MARGIN + 34f, sub)
+        c.drawText(ctx.getString(R.string.pdf_subtitle, def.name.get(d.lang), n, date), MARGIN, MARGIN + 34f, sub)
 
-        drawQr(c, n, rounds)
+        drawQr(c, d.qrPayload)
 
         // Header
         c.drawRect(MARGIN, TOP, tableRight, TOP + HEADER_H, thick)
         fun cellCenter(i: Int) = (edges[i] + edges[i + 1]) / 2
         val headLabels = fixedCols.map { it.first } + labels
         for (i in headLabels.indices) {
-            c.drawText(headLabels[i], cellCenter(i), TOP + HEADER_H / 2 + 3f, head)
-            if (i > 0) c.drawLine(edges[i], TOP, edges[i], TOP + HEADER_H + rowH * rowCount + FOOTER_ROW_H * 3, line)
+            c.drawText(fit(headLabels[i], edges[i + 1] - edges[i] - 2f, head), cellCenter(i), TOP + HEADER_H / 2 + 3f, head)
+            if (i > 0) c.drawLine(edges[i], TOP, edges[i], TOP + HEADER_H + rowH * rowCount + FOOTER_ROW_H, line)
         }
 
         // Rows
         val bodyTop = TOP + HEADER_H
         fun baseline(top: Float, h: Float, p: Paint) = top + h / 2 + p.textSize * 0.35f
+        fun cell(i: Int, top: Float, s: String, p: Paint) {
+            c.drawText(fit(s, edges[i + 1] - edges[i] - 3f, p), cellCenter(i), baseline(top, rowH, p), p)
+        }
         for (r in 0 until rowCount) {
             val top = bodyTop + r * rowH
             c.drawLine(MARGIN, top + rowH, tableRight, top + rowH, line)
-            val round = rounds.getOrNull(r)
-            c.drawText("${r + 1}", cellCenter(0), baseline(top, rowH, text), text)
-            if (round == null) continue
-
-            c.drawText("S${round.soloistIndex + 1}", cellCenter(1), baseline(top, rowH, text), text)
-            c.drawText(spielText(ctx, round), cellCenter(2), baseline(top, rowH, text), text)
-            c.drawText(if (round.gameType.isNull) "–" else "${round.sppielen}", cellCenter(3), baseline(top, rowH, text), text)
-            c.drawText(ansagen(round), cellCenter(4), baseline(top, rowH, text), text)
-            c.drawText("${round.gameValue}", cellCenter(5), baseline(top, rowH, text), text)
-            c.drawText(
-                when {
-                    round.ueberreizt -> "Ü"
-                    round.won -> "G"
-                    else -> "V"
-                },
-                cellCenter(6), baseline(top, rowH, text), text
-            )
+            cell(0, top, "${r + 1}", text)
+            val g = d.results.getOrNull(r) ?: continue
+            val marks = (g.markers + g.badges.map { it }).joinToString(" ")
+            cell(1, top, g.gameType.name.get(d.lang), text)
+            cell(2, top, g.details, text)
+            cell(3, top, marks, text)
+            cell(4, top, "${g.value}", text)
+            cell(5, top, g.outcome, text)
             for (p in 0 until n) {
-                val d = players[p].scores.getOrNull(r) ?: continue
-                val label = if (d > 0) "+$d" else "$d"
-                val paint = if (round.soloistIndex == p) bold else text
-                c.drawText(label, cellCenter(fixedCols.size + p), baseline(top, rowH, paint), paint)
+                val v = g.deltas[p]
+                cell(fixedCols.size + p, top, if (v > 0) "+$v" else "$v", text)
             }
         }
 
-        // Footer rows
+        // Footer: totals
         val footTop = bodyTop + rowH * rowCount
         c.drawLine(MARGIN, footTop, tableRight, footTop, thick)
-        val footLabels = listOf(R.string.pdf_total, R.string.pdf_games_won, R.string.pdf_games_lost).map { ctx.getString(it) }
-        for (f in 0 until 3) {
-            val top = footTop + f * FOOTER_ROW_H
-            val p = if (f == 0) bold else text
-            c.drawLine(MARGIN, top + FOOTER_ROW_H, tableRight, top + FOOTER_ROW_H, if (f == 2) thick else line)
-            val lp = Paint(p).apply { textAlign = Paint.Align.LEFT; this.textSize = 9f }
-            c.drawText(footLabels[f], MARGIN + 4f, top + FOOTER_ROW_H / 2 + 3f, lp)
-            for (pi in 0 until n) {
-                val v = when (f) {
-                    0 -> players[pi].total
-                    1 -> rounds.count { it.soloistIndex == pi && it.won && !it.ueberreizt }
-                    else -> rounds.count { it.soloistIndex == pi && (!it.won || it.ueberreizt) }
-                }
-                val vp = Paint(p).apply { this.textSize = 9f }
-                c.drawText("$v", cellCenter(fixedCols.size + pi), top + FOOTER_ROW_H / 2 + 3f, vp)
-            }
+        val lp = Paint(bold).apply { textAlign = Paint.Align.LEFT; this.textSize = 9f }
+        c.drawText(ctx.getString(R.string.pdf_total), MARGIN + 4f, footTop + FOOTER_ROW_H / 2 + 3f, lp)
+        val vp = Paint(bold).apply { this.textSize = 9f }
+        for (pi in 0 until n) {
+            c.drawText("${d.totals[pi]}", cellCenter(fixedCols.size + pi), footTop + FOOTER_ROW_H / 2 + 3f, vp)
         }
-        // outer frame
-        c.drawRect(MARGIN, TOP, tableRight, footTop + FOOTER_ROW_H * 3, thick)
+        c.drawRect(MARGIN, TOP, tableRight, footTop + FOOTER_ROW_H, thick)
 
-        // Legend
-        val legend = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); this.textSize = 7f }
-        val ly = footTop + FOOTER_ROW_H * 3 + 12f
-        c.drawText(ctx.getString(R.string.pdf_legend_1, n), MARGIN, ly, legend)
-        c.drawText(ctx.getString(R.string.pdf_legend_2), MARGIN, ly + 10f, legend)
+        // Legend: definition legend, abbreviations, notes
+        val legendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); this.textSize = 7f }
+        val lines = ArrayList<String>()
+        def.legend?.let { lines.add(it.get(d.lang)) }
+        val abbrs = ArrayList<String>()
+        for (f in def.fields) if (f.type == FieldType.BOOL && f.abbr != null) abbrs.add("${f.abbr} = ${f.label.get(d.lang)}")
+        for (m in def.modifiers) if (m.abbr != null) abbrs.add("${m.abbr} = ${m.name.get(d.lang)}")
+        if (abbrs.isNotEmpty()) lines.add(abbrs.joinToString(", "))
+        val notes = d.results.filter { it.notes.isNotEmpty() }.joinToString("; ") { "${it.gameNo}: ${it.notes.joinToString(", ")}" }
+        if (notes.isNotEmpty()) lines.add(ctx.getString(R.string.pdf_notes, notes))
+        var ly = footTop + FOOTER_ROW_H + 12f
+        for (l in lines.flatMap { wrap(it, tableW, legendPaint) }.take(LEGEND_LINES)) {
+            c.drawText(l, MARGIN, ly, legendPaint)
+            ly += LEGEND_LINE_H
+        }
     }
 
-    /** QR with the compact round data (see [SpiellisteQr]), top right; omitted if nothing to encode. */
-    private fun drawQr(c: Canvas, playerCount: Int, rounds: List<Round>) {
-        if (rounds.isEmpty()) return
-        val payload = SpiellisteQr.encode(playerCount, rounds)
+    /** Shrinks [s] with an ellipsis until it fits [maxW]. */
+    private fun fit(s: String, maxW: Float, p: Paint): String {
+        if (p.measureText(s) <= maxW) return s
+        var cut = s
+        while (cut.isNotEmpty() && p.measureText("$cut…") > maxW) cut = cut.dropLast(1)
+        return "$cut…"
+    }
+
+    private fun wrap(s: String, maxW: Float, p: Paint): List<String> {
+        val out = ArrayList<String>()
+        var cur = ""
+        for (word in s.split(' ')) {
+            val next = if (cur.isEmpty()) word else "$cur $word"
+            if (p.measureText(next) <= maxW || cur.isEmpty()) cur = next else { out.add(cur); cur = word }
+        }
+        if (cur.isNotEmpty()) out.add(cur)
+        return out
+    }
+
+    /** QR with the compact game data (see SpielprotokollQr), top right. */
+    private fun drawQr(c: Canvas, payload: ByteArray?) {
+        if (payload == null) return
         val matrix = try {
             QRCodeWriter().encode(
                 String(payload, Charsets.ISO_8859_1), BarcodeFormat.QR_CODE, 0, 0,
@@ -190,28 +208,5 @@ object SpiellistePdf {
                 }
             }
         }
-    }
-
-    private fun spielText(ctx: Context, r: Round): String = when (r.gameType) {
-        GameType.FARBSPIEL ->
-            r.suit?.let { ctx.getString(it.labelRes).substringAfter(' ') } ?: ctx.getString(r.gameType.labelRes)
-        GameType.GRAND -> ctx.getString(R.string.game_grand)
-        GameType.NULL -> ctx.getString(R.string.null_plain)
-        GameType.NULL_HAND -> "${ctx.getString(R.string.null_plain)} ${ctx.getString(R.string.null_hand)}"
-        GameType.NULL_OUVERT -> "${ctx.getString(R.string.null_plain)} ${ctx.getString(R.string.null_ouvert)}"
-        GameType.NULL_OUVERT_HAND ->
-            "${ctx.getString(R.string.null_plain)} ${ctx.getString(R.string.null_ouvert)} ${ctx.getString(R.string.null_hand)}"
-    }
-
-    private fun ansagen(r: Round): String {
-        if (r.gameType.isNull) return ""
-        val parts = ArrayList<String>()
-        if (r.hand) parts += "H"
-        if (r.schneider || r.schwarz) parts += "S"
-        if (r.hand && (r.schneiderAngesagt || r.schwarzAngesagt)) parts += "SA"
-        if (r.schwarz) parts += "Sw"
-        if (r.hand && r.schwarzAngesagt) parts += "SwA"
-        if (r.hand && r.ouvert) parts += "O"
-        return parts.joinToString(" ")
     }
 }

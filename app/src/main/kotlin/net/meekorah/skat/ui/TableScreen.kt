@@ -57,22 +57,19 @@ fun TableScreen(viewModel: SkatViewModel) {
                 actions = {
                     FormaTopBarIconButton(
                         onClick = {
-                            PdfExport.exportAndOpen(
-                                context,
-                                viewModel.players.toList(),
-                                viewModel.rounds.toList(),
-                                viewModel.maxRounds
-                            )
+                            viewModel.sheetData()?.let {
+                                PdfExport.exportAndOpen(context, it, viewModel.loaded.bytes, viewModel.players.toList())
+                            }
                         },
                         icon = Icons.Default.PictureAsPdf,
                         contentDescription = stringResource(R.string.table_pdf_cd),
-                        enabled = viewModel.rounds.isNotEmpty()
+                        enabled = viewModel.results.isNotEmpty()
                     )
                 }
             )
         },
         floatingActionButton = {
-            if (viewModel.rounds.size < viewModel.maxRounds) {
+            if (!viewModel.isSheetComplete) {
                 FormaFloatingActionButton(onClick = { showRoundEntry = true }) {
                     FormaIcon(Icons.Default.Add, contentDescription = stringResource(R.string.table_add_round_cd))
                 }
@@ -84,7 +81,16 @@ fun TableScreen(viewModel: SkatViewModel) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (viewModel.rounds.isEmpty()) {
+            ObligationBanner(viewModel.obligationMessages())
+            if (viewModel.isSheetComplete) {
+                FormaText(
+                    text = stringResource(R.string.table_sheet_full_title) + " – " + stringResource(R.string.table_sheet_full_message),
+                    style = FormaDesign.typography.bodyMedium,
+                    color = FormaDesign.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+            if (viewModel.results.isEmpty()) {
                 FormaEmptyState(
                     icon = Icons.Default.TableChart,
                     title = stringResource(R.string.table_empty_title),
@@ -146,9 +152,9 @@ private fun ScoreTable(viewModel: SkatViewModel) {
                 modifier = Modifier.width(HeaderColumnWidth),
                 textAlign = TextAlign.Center
             )
-            for (player in viewModel.players) {
+            for (name in viewModel.players) {
                 FormaText(
-                    text = player.name,
+                    text = name,
                     style = FormaDesign.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.width(ColumnWidth),
@@ -167,23 +173,23 @@ private fun ScoreTable(viewModel: SkatViewModel) {
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
-            for ((roundIndex, round) in viewModel.rounds.withIndex()) {
+            val results = viewModel.results
+            for ((roundIndex, game) in results.withIndex()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(hScrollState)
-                        .padding(vertical = 6.dp)
+                        .padding(top = 6.dp)
                 ) {
                     FormaText(
-                        text = "${round.number}",
+                        text = "${game.gameNo}",
                         style = FormaDesign.typography.bodyMedium,
                         modifier = Modifier.width(HeaderColumnWidth),
                         textAlign = TextAlign.Center,
                         color = FormaDesign.colorScheme.onSurfaceVariant
                     )
                     for (playerIndex in viewModel.players.indices) {
-                        val score = viewModel.players[playerIndex].scores.getOrNull(roundIndex)
-                        val delta = score ?: 0
+                        val delta = game.deltas[playerIndex]
                         val color = when {
                             delta > 0 -> FormaDesign.colorScheme.primary
                             delta < 0 -> FormaDesign.colorScheme.error
@@ -198,7 +204,18 @@ private fun ScoreTable(viewModel: SkatViewModel) {
                         )
                     }
                 }
-                if (roundIndex < viewModel.rounds.lastIndex) {
+                // Caption: game type, listed fields, abbreviations, outcome, badges and notes
+                val caption = listOf(
+                    game.gameType.name.get(viewModel.lang), game.details, game.markers.joinToString(" "),
+                    game.outcome, game.badges.joinToString(" "), game.notes.joinToString(", ")
+                ).filter { it.isNotBlank() }.joinToString(" · ")
+                FormaText(
+                    text = caption,
+                    style = FormaDesign.typography.labelSmall,
+                    color = FormaDesign.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
+                )
+                if (roundIndex < results.lastIndex) {
                     FormaDivider(
                         modifier = Modifier.padding(horizontal = 4.dp),
                         color = FormaDesign.colorScheme.outlineVariant.copy(alpha = 0.3f),
@@ -223,14 +240,14 @@ private fun ScoreTable(viewModel: SkatViewModel) {
                 modifier = Modifier.width(HeaderColumnWidth),
                 textAlign = TextAlign.Center
             )
-            for (player in viewModel.players) {
+            for ((i, total) in viewModel.totals.withIndex()) {
                 val color = when {
-                    player.total > 0 -> FormaDesign.colorScheme.primary
-                    player.total < 0 -> FormaDesign.colorScheme.error
+                    total > 0 -> FormaDesign.colorScheme.primary
+                    total < 0 -> FormaDesign.colorScheme.error
                     else -> FormaDesign.colorScheme.onSurface
                 }
                 FormaText(
-                    text = "${player.total}",
+                    text = "$total",
                     style = FormaDesign.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = color,

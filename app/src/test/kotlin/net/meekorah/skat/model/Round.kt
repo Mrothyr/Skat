@@ -1,3 +1,5 @@
+// Hand-written reference implementation of the official rules. It lives in the test sources only:
+// the app computes everything from table definitions (docs/tischdefinition). Tests compare both.
 package net.meekorah.skat.model
 
 /**

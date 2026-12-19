@@ -30,4 +30,22 @@ class PdfAttachmentTest {
             assertEquals(1, doc.numberOfPages)
         }
     }
+
+    @Test fun severalAttachmentsAreAllListedAndReadable() {
+        val xml = "<x/>".toByteArray()
+        val json = """{"schema":2}""".toByteArray()
+        val result = PdfAttachment.embed(
+            blankPdf(),
+            listOf(
+                PdfAttachment.Attachment("tischdefinition.json", "application/json", json, "definition"),
+                PdfAttachment.Attachment("spielliste.xml", "application/xml", xml, "protocol"),
+            ),
+        )
+        PDDocument.load(result).use { doc ->
+            val files = doc.documentCatalog.names.embeddedFiles.names
+            assertEquals(listOf("spielliste.xml", "tischdefinition.json"), files.keys.sorted())
+            assertArrayEquals(json, files.getValue("tischdefinition.json").embeddedFile.toByteArray())
+            assertArrayEquals(xml, files.getValue("spielliste.xml").embeddedFile.toByteArray())
+        }
+    }
 }

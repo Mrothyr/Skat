@@ -8,16 +8,24 @@
     <string name="setup_player_names">Player names</string>
     <string name="player_label">Player %1$d</string>
     <string name="setup_start">Start game</string>
+    <string name="setup_rules">Table rules</string>
+    <string name="setup_rules_standard">Official Skat rules</string>
+    <string name="setup_rules_load">Load table definition…</string>
+    <string name="setup_rules_reset">Back to official rules</string>
+    <string name="setup_rules_error">Table definition rejected: %1$s</string>
+    <string name="setup_rules_read_failed">The file could not be read.</string>
 
     <!-- Table screen -->
     <string name="table_title">Skat table</string>
     <string name="table_back_cd">Back to setup</string>
     <string name="table_pdf_cd">Scoresheet as PDF</string>
-    <string name="table_add_round_cd">Add round</string>
-    <string name="table_empty_title">No rounds yet</string>
-    <string name="table_empty_message">Tap + to enter the first round.</string>
+    <string name="table_add_round_cd">Add game</string>
+    <string name="table_empty_title">No games yet</string>
+    <string name="table_empty_message">Tap + to enter the first game.</string>
     <string name="table_col_round">#</string>
     <string name="table_col_sum">Σ</string>
+    <string name="table_sheet_full_title">Scoresheet complete</string>
+    <string name="table_sheet_full_message">All games are played. Create the PDF to keep the result.</string>
 
     <!-- Leave dialog. Confirmation button: goes back to setup, current table is lost -->
     <string name="leave_title">Back to setup?</string>
@@ -25,62 +33,27 @@
     <string name="leave_confirm">Back</string>
     <string name="leave_cancel">Cancel</string>
 
-    <!-- Round entry sheet -->
-    <string name="round_title">Round %1$d</string>
-    <string name="round_soloist">Soloist</string>
+    <!-- Round entry sheet (generated from the table definition) -->
+    <string name="round_title">Game %1$d</string>
+    <string name="round_dealer">Dealer: %1$s</string>
     <string name="round_game_type">Game</string>
-    <string name="round_suit">Suit</string>
-    <string name="round_null_variant">Null variant</string>
-    <string name="round_factor">Matadors + game</string>
-    <string name="round_announcements">Announcements</string>
-    <string name="round_bid">Bid</string>
-    <string name="round_result">Result</string>
-    <string name="round_won">Won</string>
-    <string name="round_lost">Lost</string>
+    <string name="round_options">Options</string>
     <string name="round_game_value">Game value:</string>
-    <string name="round_overbid">Overbid!</string>
-    <string name="round_confirm">Add round</string>
-
-    <string name="game_suit">Suit</string>
-    <string name="game_grand" translatable="false">Grand</string>
-    <string name="game_null" translatable="false">Null</string>
-
-    <!-- Skat terms are kept in German on purpose -->
-    <string name="suit_karo" translatable="false">♦ Karo</string>
-    <string name="suit_herz" translatable="false">♥ Herz</string>
-    <string name="suit_pik" translatable="false">♠ Pik</string>
-    <string name="suit_kreuz" translatable="false">♣ Kreuz</string>
-    <string name="null_plain" translatable="false">Null</string>
-    <string name="null_hand" translatable="false">Hand</string>
-    <string name="null_ouvert" translatable="false">Ouvert</string>
-    <string name="null_ouvert_hand" translatable="false">O.Hand</string>
-
-    <string name="mod_hand" translatable="false">Hand</string>
-    <string name="mod_hand_desc">Without picking up the Skat</string>
-    <string name="mod_schneider" translatable="false">Schneider</string>
-    <string name="mod_schneider_desc">Opponents under 30 points</string>
-    <string name="mod_schneider_announced" translatable="false">Schneider angesagt</string>
-    <string name="mod_schwarz" translatable="false">Schwarz</string>
-    <string name="mod_schwarz_desc">All tricks</string>
-    <string name="mod_schwarz_announced" translatable="false">Schwarz angesagt</string>
-    <string name="mod_ouvert" translatable="false">Ouvert</string>
-    <string name="mod_ouvert_desc">Cards played open</string>
+    <string name="round_none">–</string>
+    <string name="round_confirm">Add game</string>
+    <string name="round_invalid">Not possible: %1$s</string>
 
     <!-- PDF scoresheet -->
     <string name="pdf_title">Skat scoresheet</string>
-    <string name="pdf_subtitle">%1$s scoring · %2$d players · %3$s</string>
+    <string name="pdf_subtitle">%1$s · %2$d players · %3$s</string>
     <string name="pdf_col_no">No.</string>
-    <string name="pdf_col_soloist">Soloist</string>
     <string name="pdf_col_game">Game</string>
-    <string name="pdf_col_factor">Factor</string>
-    <string name="pdf_col_mods">Mods</string>
+    <string name="pdf_col_details">Details</string>
+    <string name="pdf_col_marks">Marks</string>
     <string name="pdf_col_value">Value</string>
     <string name="pdf_col_result">Res.</string>
     <string name="pdf_total">Total</string>
-    <string name="pdf_games_won">Won</string>
-    <string name="pdf_games_lost">Lost</string>
-    <string name="pdf_legend_1">S1–S%1$d = soloist · Factor = matadors + game · H = Hand, S = Schneider, SA = Schneider announced, Sw = Schwarz, SwA = Schwarz announced, O = Ouvert</string>
-    <string name="pdf_legend_2">G = won, V = lost, Ü = overbid · bold = soloist</string>
+    <string name="pdf_notes">Notes: %1$s</string>
     <string name="pdf_saved">Saved to Downloads: %1$s</string>
     <string name="pdf_save_failed">Could not save PDF</string>
 </resources>

@@ -33,7 +33,9 @@
         "de": "Solist",
         "en": "Soloist"
       },
-      "appliesTo": "gameType.group == 'standard'"
+      "appliesTo": "gameType.group == 'standard'",
+      "abbr": "Sol",
+      "showInSheet": true
     },
     {
       "id": "suit",
@@ -81,7 +83,8 @@
             "base": 12
           }
         }
-      ]
+      ],
+      "showInSheet": true
     },
     {
       "id": "nullVariant",
@@ -129,7 +132,8 @@
             "value": 59
           }
         }
-      ]
+      ],
+      "showInSheet": true
     },
     {
       "id": "faktor",
@@ -141,7 +145,9 @@
         "de": "Spitzen + Spiel",
         "en": "Matadors + game"
       },
-      "appliesTo": "isA('trump')"
+      "appliesTo": "isA('trump')",
+      "abbr": "×",
+      "showInSheet": true
     },
     {
       "id": "hand",

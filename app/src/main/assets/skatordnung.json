@@ -1,0 +1,146 @@
+{
+  "schema": 2,
+  "id": "skatordnung",
+  "version": "1.0.0",
+  "name": { "de": "Skatordnung (Seeger / Seeger-Fabian)", "en": "Official Skat rules (Seeger / Seeger-Fabian)" },
+  "description": {
+    "de": "Offizielle Spielwerte und Wertung. Grundlage und Vorlage für eigene Tischdefinitionen (jede Datei ist vollständig, sie enthält alle Regeln).",
+    "en": "Official game values and scoring. Basis and template for custom table definitions (every file is complete and contains all rules)."
+  },
+
+  "table": {
+    "players": { "min": 3, "max": 5 },
+    "dealer": { "index": "index % playerCount", "sitsOut": "playerCount >= 4" }
+  },
+
+  "sheet": { "games": "12 * playerCount", "continueWhile": "false" },
+
+  "fields": [
+    { "id": "soloist", "type": "player", "abbr": "Sol", "showInSheet": true, "from": "active",
+      "label": { "de": "Solist", "en": "Soloist" },
+      "appliesTo": "gameType.group == 'standard'" },
+
+    { "id": "suit", "type": "enum", "showInSheet": true, "default": "kreuz",
+      "label": { "de": "Farbe", "en": "Suit" },
+      "appliesTo": "gameType.id == 'farbspiel'",
+      "options": [
+        { "id": "karo",  "label": { "de": "♦ Karo" },  "props": { "base": 9 } },
+        { "id": "herz",  "label": { "de": "♥ Herz" },  "props": { "base": 10 } },
+        { "id": "pik",   "label": { "de": "♠ Pik" },   "props": { "base": 11 } },
+        { "id": "kreuz", "label": { "de": "♣ Kreuz" }, "props": { "base": 12 } }
+      ] },
+
+    { "id": "nullVariant", "type": "enum", "showInSheet": true, "default": "null",
+      "label": { "de": "Null-Variante", "en": "Null variant" },
+      "appliesTo": "gameType.id == 'null'",
+      "options": [
+        { "id": "null",       "label": { "de": "Null" },   "props": { "value": 23 } },
+        { "id": "hand",       "label": { "de": "Hand" },   "props": { "value": 35 } },
+        { "id": "ouvert",     "label": { "de": "Ouvert" }, "props": { "value": 46 } },
+        { "id": "ouvertHand", "label": { "de": "O.Hand" }, "props": { "value": 59 } }
+      ] },
+
+    { "id": "faktor", "type": "int", "abbr": "×", "showInSheet": true, "min": 2, "max": 12, "default": 2,
+      "label": { "de": "Spitzen + Spiel", "en": "Matadors + game" },
+      "appliesTo": "isA('trump')" },
+
+    { "id": "hand", "type": "bool", "abbr": "H",
+      "label": { "de": "Hand" },
+      "help": { "de": "Ohne Skataufnahme", "en": "Without picking up the Skat" },
+      "appliesTo": "isA('trump')" },
+
+    { "id": "schneider", "type": "bool", "abbr": "S",
+      "label": { "de": "Schneider" },
+      "help": { "de": "Gegner unter 30 Augen", "en": "Opponents under 30 points" },
+      "appliesTo": "isA('trump')" },
+
+    { "id": "schneiderAngesagt", "type": "bool", "abbr": "SA",
+      "label": { "de": "Schneider angesagt" },
+      "appliesTo": "isA('trump')", "enabledWhen": "hand" },
+
+    { "id": "schwarz", "type": "bool", "abbr": "Sw",
+      "label": { "de": "Schwarz" },
+      "help": { "de": "Alle Stiche", "en": "All tricks" },
+      "appliesTo": "isA('trump')" },
+
+    { "id": "schwarzAngesagt", "type": "bool", "abbr": "SwA",
+      "label": { "de": "Schwarz angesagt" },
+      "appliesTo": "isA('trump')", "enabledWhen": "hand" },
+
+    { "id": "ouvert", "type": "bool", "abbr": "O",
+      "label": { "de": "Ouvert" },
+      "help": { "de": "Offene Karten", "en": "Cards played open" },
+      "appliesTo": "isA('trump')", "enabledWhen": "hand" },
+
+    { "id": "reizwert", "type": "int", "min": 0, "max": 1023, "default": 18,
+      "label": { "de": "Reizwert", "en": "Bid" },
+      "appliesTo": "gameType.group == 'standard'" },
+
+    { "id": "result", "type": "enum", "default": "won",
+      "label": { "de": "Ergebnis", "en": "Result" },
+      "appliesTo": "gameType.group == 'standard'",
+      "options": [
+        { "id": "won",  "label": { "de": "Gewonnen", "en": "Won" } },
+        { "id": "lost", "label": { "de": "Verloren", "en": "Lost" } }
+      ] }
+  ],
+
+  "gameTypes": [
+    { "id": "trump", "abstract": true, "group": "standard",
+      "description": { "de": "Gemeinsame Rechnung für Farb- und Grandspiele: Grundwert × (Spitzen+Spiel + Hand + Schneider + Schneider angesagt + Schwarz + Schwarz angesagt + Ouvert). Schwarz schließt Schneider ein; Ansagen und Ouvert zählen nur mit Hand. Liegt der Wert unter dem Reizwert, ist das Spiel überreizt: Es gilt als verloren, und der Spielwert ist das kleinste Vielfache des Grundwerts, das mindestens dem Reizwert entspricht.",
+      "en": "Shared calculation for suit and Grand games: base value × (matadors+game + hand + schneider + announced schneider + schwarz + announced schwarz + ouvert). Schwarz includes schneider; announcements and ouvert count only with hand. If the value is below the bid the game is overbid: it counts as lost and its value is the smallest multiple of the base value that is at least the bid." },
+      "derived": [
+        { "id": "schneiderEff",    "expr": "schneider || schwarz" },
+        { "id": "schneiderAnsEff", "expr": "hand && (schneiderAngesagt || schwarzAngesagt)" },
+        { "id": "schwarzAnsEff",   "expr": "hand && schwarzAngesagt" },
+        { "id": "ouvertEff",       "expr": "hand && ouvert" },
+        { "id": "mult",  "expr": "faktor + int(hand) + int(schneiderEff) + int(schneiderAnsEff) + int(schwarz) + int(schwarzAnsEff) + int(ouvertEff)" },
+        { "id": "raw",   "expr": "base * mult" },
+        { "id": "ueberreizt", "expr": "raw < reizwert" }
+      ],
+      "value": "ueberreizt ? base * ceilDiv(reizwert, base) : raw",
+      "lost": "result != 'won' || ueberreizt",
+      "outcome": "ueberreizt ? 'Ü' : (lost ? 'V' : 'G')" },
+
+    { "id": "farbspiel", "extends": "trump",
+      "name": { "de": "Farbe", "en": "Suit" },
+      "description": { "de": "Grundwert je Farbe: Karo 9, Herz 10, Pik 11, Kreuz 12.",
+      "en": "Base value by suit: diamonds 9, hearts 10, spades 11, clubs 12." },
+      "base": "suit.base" },
+
+    { "id": "grand", "extends": "trump",
+      "name": { "de": "Grand" },
+      "description": { "de": "Grundwert 24.",
+      "en": "Base value 24." },
+      "base": "24" },
+
+    { "id": "null", "group": "standard",
+      "name": { "de": "Null" },
+      "description": { "de": "Festwerte: Null 23, Hand 35, Ouvert 46, Ouvert Hand 59. Überreizt, wenn der Festwert unter dem Reizwert liegt.",
+      "en": "Fixed values: Null 23, Hand 35, Ouvert 46, Ouvert Hand 59. Overbid if the fixed value is below the bid." },
+      "base": "nullVariant.value",
+      "derived": [ { "id": "ueberreizt", "expr": "base < reizwert" } ],
+      "value": "base",
+      "lost": "result != 'won' || ueberreizt",
+      "outcome": "ueberreizt ? 'Ü' : (lost ? 'V' : 'G')" }
+  ],
+
+  "scoring": [
+    { "id": "soloist",
+      "description": { "de": "Solist: gewonnen 50 + Spielwert, verloren −50 − 2 × Spielwert.",
+      "en": "Soloist: won 50 + game value, lost −50 − 2 × game value." },
+      "who": "set(soloist)",
+      "delta": "lost ? -50 - 2 * value : 50 + value" },
+    { "id": "opponents",
+      "description": { "de": "Bei verlorenem Spiel bekommen alle anderen Spieler (auch ein aussitzender Geber) 40 Punkte bei 3 Spielern, 30 bei 4 oder 5.",
+      "en": "If the game is lost, every other player (including a dealer sitting out) gets 40 points with 3 players, 30 with 4 or 5." },
+      "who": "except(all, soloist)",
+      "when": "lost",
+      "delta": "playerCount <= 3 ? 40 : 30" }
+  ],
+
+  "legend": {
+    "de": "G = gewonnen, V = verloren, Ü = überreizt · fett = Solist",
+    "en": "G = won, V = lost, Ü = overbid · bold = soloist"
+  }
+}

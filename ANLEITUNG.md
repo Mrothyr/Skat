@@ -3,13 +3,14 @@
 ## 1. Spiel einrichten
 
 1. App öffnen: Startbildschirm „Skat-Tischabrechnung".
-2. **Spieleranzahl** wählen: 3, 4 oder 5.
-3. **Spielernamen** eintragen. Leere Namen werden zu „Spieler N".
-4. **Spiel starten** tippen.
+2. **Tischregeln** prüfen: Standard ist die offizielle Skatordnung. Mit **Tischdefinition laden…** wählst du eine JSON-Datei mit eigenen Regeln (Kontra/Re, Bock, Ramsch, …); fehlerhafte Dateien werden mit Begründung abgelehnt, **Zurück zur offiziellen Skatordnung** stellt den Standard wieder her.
+3. **Spieleranzahl** wählen (die Definition legt den Bereich fest, bei der Skatordnung 3 bis 5).
+4. **Spielernamen** eintragen. Leere Namen werden zu „Spieler N".
+5. **Spiel starten** tippen.
 
-## 2. Runde eintragen
+## 2. Spiel eintragen
 
-Auf dem Tisch-Bildschirm das **+** unten rechts tippen. Es öffnet sich das Eingabeblatt „Runde N".
+Auf dem Tisch-Bildschirm das **+** unten rechts tippen. Es öffnet sich das Eingabeblatt „Spiel N". Das Blatt wird aus der Tischdefinition erzeugt: Welche Spielarten und Felder erscheinen, bestimmt die geladene Definition (bei der Skatordnung die unten genannten).
 
 | Feld | Bedeutung |
 |---|---|
@@ -17,14 +18,14 @@ Auf dem Tisch-Bildschirm das **+** unten rechts tippen. Es öffnet sich das Eing
 | **Spieltyp** | Farbe, Grand oder Null. |
 | **Farbe** | Nur bei Farbspiel: Karo (9), Herz (10), Pik (11), Kreuz (12). |
 | **Null-Variante** | Nur bei Null: Null (23), Hand (35), Ouvert (46), O.Hand (59). |
-| **Spitzen + Spiel** | Faktor 2–6 (mit/ohne Buben plus 1 für das Spiel). Nur Farbe/Grand. |
+| **Spitzen + Spiel** | Faktor 2–12 (mit/ohne Spitzen plus 1 für das Spiel). Nur Farbe/Grand. |
 | **Ansagen** | Hand, Schneider, Schwarz, jeweils +1. „Schneider angesagt", „Schwarz angesagt" und „Ouvert" sind nur mit **Hand** wählbar. Nur Farbe/Grand. |
 | **Reizwert** | Höchstes gereiztes Gebot (Standard 18). |
 | **Ergebnis** | Gewonnen oder Verloren. |
 
 Unten zeigt **Spielwert** den berechneten Wert live an. Rot mit „Überreizt!" heißt: Spielwert liegt unter dem Reizwert, der Solist verliert automatisch.
 
-Mit **Runde eintragen** bestätigen.
+Mit **Spiel eintragen** bestätigen. Ist die Eingabe laut Regeln nicht möglich (z. B. offener Pflichtramsch), steht der Grund in Rot, und der Knopf bleibt gesperrt.
 
 ## 3. Wertung (Seeger-Fabian)
 
@@ -41,13 +42,13 @@ Regeln im Eingabeblatt: Schwarz schließt Schneider ein. „Angesagt" und Ouvert
 
 ## 4. Tabelle lesen
 
-- Eine Zeile pro Runde, eine Spalte pro Spieler. Grün: Plus, rot: Minus, „·": keine Änderung.
+- Eine Zeile pro Spiel, eine Spalte pro Spieler. Grün: Plus, rot: Minus, „·": keine Änderung.
 - Die Zeile **Σ** unten zeigt die Gesamtpunkte.
 - Bei vielen Spielern die Tabelle seitlich wischen.
 
 ## 5. Spielliste als PDF
 
-Oben rechts das PDF-Symbol tippen. Die Spielliste (A4, eine Seite) wird in **Downloads** gespeichert und direkt geöffnet. Sie enthält alle Runden, Summen sowie Gewonnen/Verloren je Spieler. Im PDF steckt zusätzlich die Datei `spielliste.xml` als Anhang (in Acrobat o. ä. unter „Anhänge“), und oben rechts ein QR-Code mit den Rundendaten, damit auch Ausdrucke eingelesen werden können. Die Spalten heißen vorerst „Spieler 1“ bis „Spieler N“, eingegebene Namen werden nicht übernommen.
+Oben rechts das PDF-Symbol tippen. Die Spielliste (A4, eine Seite) wird in **Downloads** gespeichert und direkt geöffnet. Sie enthält alle Spiele und die Summen. Im PDF stecken zusätzlich zwei Anhänge (in Acrobat o. ä. unter „Anhänge“): `tischdefinition.json` (die unveränderte Regeldatei dieses Tischs) und `spielliste.xml` (das Spielprotokoll). Damit kann jeder konforme Prüfer den Tisch nachrechnen. Oben rechts steht ein QR-Code mit den Spieldaten; er ist nur zusammen mit der passenden Definition lesbar. Die Spalten heißen vorerst „Spieler 1“ bis „Spieler N“, eingegebene Namen werden nicht übernommen.
 
 ## 6. Zurück zur Einrichtung
 
@@ -56,5 +57,5 @@ Pfeil oben links oder die Zurück-Geste öffnet eine Rückfrage. Mit „Zurück"
 ## 7. Grenzen
 
 - Maximal **12 Spiele pro Spieler** (3 Spieler: 36, 4: 48, 5: 60), danach verschwindet das **+**.
-- Runden lassen sich **nicht ändern oder löschen**. Fehleingabe: Spiel neu starten.
+- Spiele lassen sich **nicht ändern oder löschen**. Fehleingabe: Spiel neu starten.
 - Der Spielstand wird **nicht gespeichert**. App-Neustart setzt alles zurück.

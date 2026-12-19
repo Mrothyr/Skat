@@ -53,7 +53,9 @@
         "de": "Solist",
         "en": "Soloist"
       },
-      "appliesTo": "gameType.group == 'standard'"
+      "appliesTo": "gameType.group == 'standard'",
+      "abbr": "Sol",
+      "showInSheet": true
     },
     {
       "id": "suit",
@@ -101,7 +103,8 @@
             "base": 12
           }
         }
-      ]
+      ],
+      "showInSheet": true
     },
     {
       "id": "nullVariant",
@@ -149,7 +152,8 @@
             "value": 59
           }
         }
-      ]
+      ],
+      "showInSheet": true
     },
     {
       "id": "faktor",
@@ -161,7 +165,9 @@
         "de": "Spitzen + Spiel",
         "en": "Matadors + game"
       },
-      "appliesTo": "isA('trump')"
+      "appliesTo": "isA('trump')",
+      "abbr": "×",
+      "showInSheet": true
     },
     {
       "id": "hand",
@@ -313,7 +319,9 @@
         "de": "Spieler, der alle Stiche nahm",
         "en": "Player who took all tricks"
       },
-      "appliesTo": "gameType.id == 'ramsch'"
+      "appliesTo": "gameType.id == 'ramsch'",
+      "abbr": "D",
+      "showInSheet": true
     },
     {
       "id": "verlierer",
@@ -327,7 +335,9 @@
         "en": "Several on a tie of points"
       },
       "appliesTo": "gameType.id == 'ramsch'",
-      "enabledWhen": "!isSet(durchmarsch)"
+      "enabledWhen": "!isSet(durchmarsch)",
+      "abbr": "V",
+      "showInSheet": true
     },
     {
       "id": "augen",
@@ -340,7 +350,9 @@
         "en": "Loser's points"
       },
       "appliesTo": "gameType.id == 'ramsch'",
-      "enabledWhen": "!isSet(durchmarsch)"
+      "enabledWhen": "!isSet(durchmarsch)",
+      "abbr": "A",
+      "showInSheet": true
     },
     {
       "id": "jungfrau",

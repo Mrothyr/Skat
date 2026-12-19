@@ -81,6 +81,7 @@
         "help": { "$ref": "#/$defs/text" },
         "description": { "$ref": "#/$defs/text" },
         "abbr": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "showInSheet": { "type": "boolean" },
         "appliesTo": { "$ref": "#/$defs/expr" },
         "enabledWhen": { "$ref": "#/$defs/expr" }
       },

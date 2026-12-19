@@ -225,3 +225,48 @@ class UnserTischTest {
         assertEquals(listOf("Heil Satanas"), r.last().notes)
     }
 }
+
+class EngineApiTest {
+    private val def = Examples.definition("unser-tisch")
+    private fun engine() = TableEngine(def, listOf("A", "B", "C"), "de")
+
+    @Test fun detailsListFlaggedFieldsInFieldOrder() {
+        val e = engine()
+        val r = (e.enter(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "kreuz", "faktor" to 3))) as EnterResult.Ok).result
+        assertEquals("Sol2 ♣ Kreuz ×3", r.details)
+        val ramsch = (e.enter(GameInput("ramsch", mapOf("verlierer" to listOf(0, 2), "augen" to 30))) as EnterResult.Ok).result
+        assertEquals("V1,3 A30", ramsch.details)
+    }
+
+    @Test fun previewDoesNotChangeTheTable() {
+        val e = engine()
+        val input = GameInput("farbspiel", mapOf("soloist" to 0, "kontra" to true, "result" to "lost"))
+        val p = e.preview(input) as EnterResult.Ok
+        assertEquals(48, p.result.value)
+        assertEquals(0, e.results.size)
+        assertEquals(listOf(0, 0, 0), e.totals)
+        assertEquals(1, e.nextGameNo)
+        e.enter(input)
+        assertEquals(listOf(-146, 40, 40), e.totals)
+    }
+
+    @Test fun fieldStatusReflectsApplicabilityAndEnabledState() {
+        val e = engine()
+        fun status(type: String, given: Map<String, Any>) = e.fieldStatus(type, given).associateBy { it.field.id }
+        val s = status("farbspiel", emptyMap())
+        assertTrue(s.getValue("kontra").applies)
+        assertFalse(s.getValue("re").enabled)       // Re needs Kontra
+        assertFalse(s.getValue("verlierer").applies) // Ramsch only
+        assertFalse(s.getValue("schneiderAngesagt").enabled) // needs Hand
+        assertTrue(status("farbspiel", mapOf("kontra" to true)).getValue("re").enabled)
+        assertTrue(status("farbspiel", mapOf("hand" to true)).getValue("schneiderAngesagt").enabled)
+        assertTrue(status("ramsch", emptyMap()).getValue("verlierer").applies)
+        assertFalse(status("ramsch", mapOf("durchmarsch" to 1)).getValue("augen").enabled)
+    }
+
+    @Test fun availableTypesAndPlayerLimits() {
+        assertEquals(listOf("farbspiel", "grand", "null", "saechsischeSpitze", "ramsch"), engine().availableGameTypes().map { it.id })
+        try { TableEngine(def, listOf("A", "B")); fail() } catch (_: DefinitionError) { }
+        try { TableEngine(def, List(6) { "P$it" }); fail() } catch (_: DefinitionError) { }
+    }
+}

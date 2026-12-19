@@ -179,7 +179,8 @@ Eingaben pro Spiel. Die App baut daraus das Eingabeblatt in Deklarationsreihenfo
 | `default` | nein | Standardwert: `bool` false, `int` min (muss in [min,max] liegen), `enum` erste Option (oder Options-Id), `player` ungesetzt, `playerSet` leer. `player` darf keinen `default` tragen. |
 | `label` | ja | lokalisierter Text. |
 | `help`, `description` | nein | lokalisierte Texte (`help` = Eingabehilfe in der App, `description` = Regel). |
-| `abbr` | nein | Kürzel für die Spielliste (nur `bool`). |
+| `abbr` | nein | Kürzel (1 bis 4 Zeichen). Bei `bool`: erscheint in der Spielliste, wenn der Wert wahr ist. Bei den anderen Typen: Präfix des Werts in der Spalte "Angaben" (nur mit `showInSheet`). |
+| `showInSheet` | nein | `true`: der wirksame Wert des Felds steht in der Spielliste in der Spalte "Angaben" (Standard `false`). Darstellung: `enum` = Label der Option; `int` = `abbr` + Zahl; `player` = `abbr` + Spielernummer (Anzeige, 1-basiert), wenn gesetzt; `playerSet` = `abbr` + Nummern, durch Komma getrennt, wenn nicht leer; `bool` = nicht zulässig (nutze `abbr`). Nur wenn das Feld für die Spielart gilt. |
 | `appliesTo` | nein | `bool`-Ausdruck über Spielart: wann das Feld gilt (Standard: immer). |
 | `enabledWhen` | nein | `bool`-Ausdruck über vorher deklarierte Felder und Zustand: sonst gilt der Standardwert (Standard: immer aktiv). |
 
@@ -187,7 +188,7 @@ Eingaben pro Spiel. Die App baut daraus das Eingabeblatt in Deklarationsreihenfo
 aktiv ist, sonst der Standardwert; ein anwendbares, aber nicht aktives Feld ignoriert eine übermittelte Eingabe. Ein `player`-Feld ohne `optional`, das aktiv ist, **muss** einen Wert haben (sonst ist
 die Eingabe ungültig). Ein nicht anwendbares Feld darf im Spielprotokoll **nicht** vorkommen (Fehler). Die App liest Felder in Deklarationsreihenfolge; `enabledWhen` sieht den wirksamen Wert vorheriger Felder.
 
-`bool`-Felder mit `abbr` erscheinen als Kürzel in der Spielliste, wenn ihr wirksamer Wert wahr ist.
+`bool`-Felder mit `abbr` erscheinen als Kürzel in der Spielliste, wenn ihr wirksamer Wert wahr ist; Felder mit `showInSheet` in der Spalte "Angaben".
 
 ## 6. Spielarten (`gameTypes`)
 
@@ -279,8 +280,8 @@ in der Reihenfolge Spieler aufsteigend, dann `do`-Reihenfolge angewendet. Aktion
 - **`display.badges`:** `{ when, text }` – Marker an der Zeile des Spiels in der Tabelle. `when` und `text` sehen den Zustand **zu Beginn dieses Spiels**, die wirksamen Felder, `value`, `lost`, `gameNo`, `gameType.*`.
 - **`legend`:** lokalisierter Text unter der Spielliste.
 
-**Spielliste (PDF), Anzeigeregeln.** Die Darstellung ist nicht normativ, der Inhalt schon: Je Spiel Nummer, Geber, Name der Spielart, Kürzel (`abbr` aller aktiven `bool`-Felder mit wahrem Wert und aller zutreffenden Modifikatoren),
-`outcome`, Badges, Anmerkungen aus `adjust`, Wertung (Deltas) und Stand je Spieler; `legend` darunter. Spaltenüberschriften je Spieler sind die Spielernamen.
+**Spielliste (PDF), Anzeigeregeln.** Die Darstellung ist nicht normativ, der Inhalt schon: Je Spiel Nummer, Name der Spielart, Angaben (Felder mit `showInSheet`, in Feldreihenfolge, durch Leerzeichen getrennt), Kürzel (`abbr` aller aktiven `bool`-Felder mit wahrem Wert und aller zutreffenden Modifikatoren),
+`outcome`, Spielwert, Badges, Anmerkungen aus `adjust`, Wertung (Deltas) je Spieler; unten die Summen je Spieler und `legend`; die Kürzel mit Namen dürfen als Legende ergänzt werden. Spaltenüberschriften je Spieler sind die Spielernamen.
 
 ## 11. Validierung und Grenzen
 

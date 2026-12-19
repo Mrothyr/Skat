@@ -16,11 +16,11 @@
   "sheet": { "games": "12 * playerCount", "continueWhile": "false" },
 
   "fields": [
-    { "id": "soloist", "type": "player", "from": "active",
+    { "id": "soloist", "type": "player", "abbr": "Sol", "showInSheet": true, "from": "active",
       "label": { "de": "Solist", "en": "Soloist" },
       "appliesTo": "gameType.group == 'standard'" },
 
-    { "id": "suit", "type": "enum", "default": "kreuz",
+    { "id": "suit", "type": "enum", "showInSheet": true, "default": "kreuz",
       "label": { "de": "Farbe", "en": "Suit" },
       "appliesTo": "gameType.id == 'farbspiel'",
       "options": [
@@ -30,7 +30,7 @@
         { "id": "kreuz", "label": { "de": "♣ Kreuz" }, "props": { "base": 12 } }
       ] },
 
-    { "id": "nullVariant", "type": "enum", "default": "null",
+    { "id": "nullVariant", "type": "enum", "showInSheet": true, "default": "null",
       "label": { "de": "Null-Variante", "en": "Null variant" },
       "appliesTo": "gameType.id == 'null'",
       "options": [
@@ -40,7 +40,7 @@
         { "id": "ouvertHand", "label": { "de": "O.Hand" }, "props": { "value": 59 } }
       ] },
 
-    { "id": "faktor", "type": "int", "min": 2, "max": 12, "default": 2,
+    { "id": "faktor", "type": "int", "abbr": "×", "showInSheet": true, "min": 2, "max": 12, "default": 2,
       "label": { "de": "Spitzen + Spiel", "en": "Matadors + game" },
       "appliesTo": "isA('trump')" },
 

@@ -20,35 +20,39 @@ import java.util.Calendar
  */
 object PdfAttachment {
 
-    fun embed(
-        pdf: ByteArray,
-        fileName: String,
-        mimeType: String,
-        content: ByteArray,
-        description: String
-    ): ByteArray {
-        PDDocument.load(pdf).use { doc ->
-            val file = PDEmbeddedFile(doc, ByteArrayInputStream(content))
-            file.subtype = mimeType
-            file.size = content.size
-            file.creationDate = Calendar.getInstance()
+    class Attachment(val fileName: String, val mimeType: String, val content: ByteArray, val description: String)
 
-            val spec = PDComplexFileSpecification()
-            spec.file = fileName
-            spec.fileUnicode = fileName
-            spec.fileDescription = description
-            spec.embeddedFile = file
-            spec.embeddedFileUnicode = file
-            spec.cosObject.setName(COSName.getPDFName("AFRelationship"), "Data")
+    fun embed(pdf: ByteArray, fileName: String, mimeType: String, content: ByteArray, description: String): ByteArray =
+        embed(pdf, listOf(Attachment(fileName, mimeType, content, description)))
+
+    /** Embeds all [attachments] (name tree keys must be sorted, so they are sorted by file name). */
+    fun embed(pdf: ByteArray, attachments: List<Attachment>): ByteArray {
+        PDDocument.load(pdf).use { doc ->
+            val specs = java.util.TreeMap<String, PDComplexFileSpecification>()
+            for (a in attachments) {
+                val file = PDEmbeddedFile(doc, ByteArrayInputStream(a.content))
+                file.subtype = a.mimeType
+                file.size = a.content.size
+                file.creationDate = Calendar.getInstance()
+
+                val spec = PDComplexFileSpecification()
+                spec.file = a.fileName
+                spec.fileUnicode = a.fileName
+                spec.fileDescription = a.description
+                spec.embeddedFile = file
+                spec.embeddedFileUnicode = file
+                spec.cosObject.setName(COSName.getPDFName("AFRelationship"), "Data")
+                specs[a.fileName] = spec
+            }
 
             val tree = PDEmbeddedFilesNameTreeNode()
-            tree.names = mapOf(fileName to spec)
+            tree.names = specs
             val catalog = doc.documentCatalog
             val names = catalog.names ?: PDDocumentNameDictionary(catalog).also { catalog.names = it }
             names.embeddedFiles = tree
 
             val af = COSArray()
-            af.add(spec.cosObject)
+            for (spec in specs.values) af.add(spec.cosObject)
             catalog.cosObject.setItem(COSName.getPDFName("AF"), af)
 
             val out = ByteArrayOutputStream()
