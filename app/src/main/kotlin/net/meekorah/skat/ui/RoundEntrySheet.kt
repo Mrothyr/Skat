@@ -28,6 +28,7 @@ import net.meekorah.forma.component.FormaExpressiveButton
 import net.meekorah.forma.component.FormaExpressiveGroup
 import net.meekorah.forma.component.FormaSegmentedOptionRow
 import net.meekorah.forma.component.FormaSelectListItem
+import net.meekorah.forma.component.FormaSelectionDialog
 import net.meekorah.forma.component.FormaSwitchListItem
 import net.meekorah.forma.component.FormaText
 import net.meekorah.forma.component.FormaTextField
@@ -190,8 +191,22 @@ private fun Choice(options: List<Pair<String, Int>>, selected: Int, enabled: Boo
     if (compact) {
         FormaSegmentedOptionRow(options, selected, onChange, RowPadding, enabled = enabled)
     } else {
-        FormaSelectListItem(headline = title.ifBlank { options.firstOrNull { it.second == selected }?.first ?: "" },
-            options = options, selectedValue = selected, onValueChange = onChange, enabled = enabled)
+        val current = options.firstOrNull { it.second == selected }?.first ?: ""
+        FormaSelectListItem(
+            headline = title.ifBlank { current },
+            supporting = if (title.isBlank()) null else current,
+            options = options, selectedValue = selected, onValueChange = onChange, enabled = enabled,
+            selectionDialog = { dismiss ->
+                FormaSelectionDialog(
+                    onDismissRequest = dismiss,
+                    title = title.ifBlank { current },
+                    items = options,
+                    itemLabel = { it.first },
+                    onItemSelected = { onChange(it.second) },
+                    isSelected = { it.second == selected },
+                )
+            },
+        )
     }
 }
 
