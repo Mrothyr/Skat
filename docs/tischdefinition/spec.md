@@ -242,7 +242,7 @@ Zustand wird pro Tisch geführt, `{ id, type, description?, … }`. Drei Typen:
 `start ≤ g < start + länge` enthält, und `x.factor` ist dessen Faktor, sonst 1. Bei mehr als 100 Blöcken Fehler. Beispiel: `bock.add(3, 2)` nach Spiel 7 → Spiele 8, 9, 10 mit Faktor 2; weitere `bock.add(3, 2)` nach Spiel 8 → Spiele 11, 12, 13.
 
 **`adjust(spieler, delta, 'Text')`** bucht einen Zuschlag auf das gerade ausgewertete Spiel: `delta` (`int`) wird sofort zum Stand des Spielers addiert **und** zum Ergebnis dieses Spiels
-(`deltas` im Spielprotokoll). Der Text erscheint in der Spielliste als Anmerkung zum Spiel. Die Summe der Deltas bleibt damit immer die Differenz der Stände.
+(`deltas` im Spielprotokoll). Der Text erscheint in der Spielliste als Anmerkung zum Spiel; gleiche Texte werden nur einmal geführt (Reihenfolge des ersten Auftretens). Die Summe der Deltas bleibt damit immer die Differenz der Stände.
 
 Aktionen stehen in Triggern als Aufruf-Strings (Syntax wie Ausdrücke, nur ein einzelner Aufruf `zustand.methode(args)` bzw. `adjust(args)`). Die Argumente sind Ausdrücke; `x.push` und `x.add` sind keine Ausdrücke und haben keinen Wert.
 

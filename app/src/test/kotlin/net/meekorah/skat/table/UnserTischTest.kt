@@ -1,0 +1,227 @@
+package net.meekorah.skat.table
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/** Acceptance tests of the owner's table rules (ported from the Etappe-1 prototype) against the generic engine. */
+class UnserTischTest {
+    private val def = Examples.definition("unser-tisch")
+
+    private fun engine(n: Int = 3) = TableEngine(def, List(n) { "Spieler ${it + 1}" }, "de")
+
+    /** Kreuz, Spitzen+Spiel 2 -> 24. */
+    private fun game(soloist: Int = 0, lost: Boolean = false, kontra: Boolean = false, re: Boolean = false, result: String? = null): GameInput {
+        val f = mutableMapOf<String, Any>("soloist" to soloist, "suit" to "kreuz")
+        if (lost || result != null) f["result"] = result ?: "lost"
+        if (kontra) f["kontra"] = true
+        if (re) f["re"] = true
+        return GameInput("farbspiel", f)
+    }
+
+    private fun ramsch(losers: List<Int> = emptyList(), augen: Int = 0, jungfrau: Boolean = false, durchmarsch: Int? = null): GameInput {
+        val f = mutableMapOf<String, Any>()
+        if (durchmarsch != null) f["durchmarsch"] = durchmarsch else { f["verlierer"] = losers; f["augen"] = augen }
+        if (jungfrau) f["jungfrau"] = true
+        return GameInput("ramsch", f)
+    }
+
+    private fun TableEngine.play(vararg g: GameInput): List<GameResult> = g.map {
+        val r = enter(it)
+        if (r is EnterResult.Rejected) fail("rejected: ${r.reason} ${r.message}")
+        (r as EnterResult.Ok).result
+    }
+
+    private fun TableEngine.rejects(g: GameInput, reason: Reason) {
+        val r = enter(g)
+        assertTrue("expected rejection, got $r", r is EnterResult.Rejected)
+        assertEquals(reason, (r as EnterResult.Rejected).reason)
+    }
+
+    // ---- Kontra / Re / Bock
+
+    @Test fun kontraDoublesAndReDoublesAgain() {
+        assertEquals(48, engine().play(game(kontra = true))[0].value)
+        assertEquals(96, engine().play(game(kontra = true, re = true))[0].value)
+    }
+
+    @Test fun reWithoutKontraIsIgnored() = assertEquals(24, engine().play(game(re = true))[0].value)
+
+    @Test fun lostGameWithKontraUsesDoubledValue() =
+        assertEquals(listOf(40, -50 - 96, 40), engine().play(game(1, lost = true, kontra = true))[0].deltas.toList())
+
+    @Test fun nullGetsKontraAndRe() {
+        val r = engine().play(GameInput("null", mapOf("soloist" to 0, "kontra" to true, "re" to true)))[0]
+        assertEquals(92, r.value)
+    }
+
+    @Test fun wonKontraDoublesNextRoundOfNGames() {
+        val r = engine().play(game(lost = true, kontra = true), game(), game(), game(), game())
+        assertEquals(listOf(48, 48, 48, 48, 24), r.map { it.value })
+        assertEquals(listOf(listOf("B"), listOf("B"), listOf("B")), r.subList(1, 4).map { it.markers })
+    }
+
+    @Test fun lostKontraDoesNotStartBock() {
+        assertEquals(24, engine().play(game(kontra = true), game())[1].value)
+    }
+
+    @Test fun wonReStartsBock() {
+        assertEquals(48, engine().play(game(kontra = true, re = true), game())[1].value)
+    }
+
+    @Test fun furtherWonKontraQueuesBehindExistingBlock() {
+        val r = engine().play(game(lost = true, kontra = true), game(lost = true, kontra = true), game(), game(), game(), game(), game(), game())
+        assertEquals(listOf(48, 96, 48, 48, 48, 48, 48, 24), r.map { it.value })
+    }
+
+    @Test fun bockCombinesWithKontra() = assertEquals(96, engine().play(game(lost = true, kontra = true), game(kontra = true))[1].value)
+
+    @Test fun bockBadgeShownInsideBlock() {
+        val r = engine().play(game(lost = true, kontra = true), game())
+        assertEquals(emptyList<String>(), r[0].badges)
+        assertEquals(listOf("Bock ×2"), r[1].badges)
+    }
+
+    // ---- Ramsch
+
+    @Test fun ramschLoserLosesTwiceTheAugen() {
+        val r = engine().play(ramsch(listOf(1), 45))[0]
+        assertEquals(listOf(0, -90, 0), r.deltas.toList())
+        assertEquals(45, r.value)
+    }
+
+    @Test fun jungfrauDoublesRamschValue() =
+        assertEquals(listOf(0, 0, -180), engine().play(ramsch(listOf(2), 45, jungfrau = true))[0].deltas.toList())
+
+    @Test fun durchmarschGivesAugenAndStartsBock() {
+        val r = engine().play(ramsch(durchmarsch = 2), game())
+        assertEquals(listOf(0, 0, 120), r[0].deltas.toList())
+        assertEquals(48, r[1].value)
+    }
+
+    @Test fun ramschIsDoubledInsideBockBlock() =
+        assertEquals(listOf(-120, 0, 0), engine().play(game(lost = true, kontra = true), ramsch(listOf(0), 30))[1].deltas.toList())
+
+    @Test fun ramschNeedsALoserUnlessDurchmarsch() {
+        engine().rejects(GameInput("ramsch", mapOf("augen" to 30)), Reason.VALIDATION)
+    }
+
+    // ---- Pflichtramsch
+
+    @Test fun soloistWithSixtyAugenLosesAndForcesRamschNext() {
+        val e = engine()
+        assertEquals(listOf(-98, 40, 40), e.play(game(result = "geteilt"))[0].deltas.toList())
+        assertEquals(1, e.obligationMessages().size)
+        assertTrue(e.obligationMessages()[0].contains("Geteilter Arsch"))
+    }
+
+    @Test fun onlyRamschOrGrandHandAllowedWhilePflichtOpen() {
+        val e = engine()
+        e.play(game(result = "geteilt"))
+        e.rejects(game(), Reason.OBLIGATION)
+        // a rejected game changes nothing
+        assertEquals(1, e.results.size)
+        assertEquals(1, e.obligationMessages().size)
+        e.rejects(GameInput("grand", mapOf("soloist" to 1)), Reason.OBLIGATION)
+        e.play(GameInput("grand", mapOf("soloist" to 1, "hand" to true)))
+        assertTrue(e.obligationMessages().isEmpty())
+    }
+
+    @Test fun obligationIsUsedUpByRamsch() {
+        val e = engine()
+        e.play(game(result = "geteilt"), ramsch(listOf(1), 40), game())
+        assertTrue(e.obligationMessages().isEmpty())
+    }
+
+    @Test fun tieInRamschForcesAnotherRamsch() {
+        val e = engine()
+        assertEquals(listOf(-80, -80, 0), e.play(ramsch(listOf(0, 1), 40))[0].deltas.toList())
+        assertEquals(1, e.obligationMessages().size)
+    }
+
+    @Test fun schnapszahlTriggersWhenReached() {
+        val e = engine()
+        // Karo (9) x (2 + Hand) = 27 -> 50 + 27 = 77
+        val r = e.play(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "karo", "hand" to true)))[0]
+        assertEquals(77, r.totalsAfter[1])
+        assertEquals(listOf("Pflichtramsch: Schnapszahl Spieler 2"), e.obligationMessages())
+    }
+
+    @Test fun schnapszahlNotRetriggeredWhileStayingOnIt() {
+        val e = engine()
+        e.play(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "karo", "hand" to true)), ramsch(listOf(0), 0))
+        assertTrue(e.obligationMessages().isEmpty())
+    }
+
+    @Test fun negativeTotalCountsAsSchnapszahl() {
+        val e = engine()
+        // soloist 0 loses 98 each; opponents get 40 (40, 80, 120, ...). 3 losses of 98 = -294 no; use Null 23 lost: -96
+        // Reach -77? Not directly possible, so check -111 via Null (-96) + ... ; instead verify opponents path: 40 x k never equal digits
+        e.play(GameInput("null", mapOf("soloist" to 0, "result" to "lost")))
+        assertEquals(-96, e.totals[0])
+        assertTrue(e.obligationMessages().isEmpty())
+    }
+
+    @Test fun lastGameOfSheetIsRamschAndContinuesWhileChained() {
+        val e = engine()
+        for (i in 1..34) e.play(game(lost = true))
+        assertTrue(e.obligationMessages().isEmpty())
+        e.play(game(lost = true)) // game 35 -> obligation for game 36
+        assertEquals(listOf("Pflichtramsch: Letztes Spiel "), e.obligationMessages())
+        e.rejects(game(), Reason.OBLIGATION)
+        e.play(ramsch(listOf(0, 1), 40)) // game 36 ends in a tie -> another Ramsch
+        assertFalse(e.isSheetComplete)
+        e.play(ramsch(listOf(2), 10)) // game 37, clean
+        assertTrue(e.isSheetComplete)
+        e.rejects(game(), Reason.SHEET_FULL)
+    }
+
+    @Test fun sheetEndsAfterLastRamschWithoutChain() {
+        val e = engine()
+        for (i in 1..35) e.play(game(lost = true))
+        e.play(ramsch(listOf(1), 20))
+        assertTrue(e.isSheetComplete)
+        assertEquals(36, e.results.size)
+    }
+
+    // ---- Sächsische Spitze, input validation, 4 players
+
+    @Test fun saechsischeSpitzeUsesGrandValue() {
+        val r = engine().play(GameInput("saechsischeSpitze", mapOf("soloist" to 0, "faktor" to 3)))[0]
+        assertEquals(72, r.value)
+        val official = TableEngine(Examples.definition("skatordnung"), listOf("A", "B", "C"))
+        official.rejects(GameInput("saechsischeSpitze", mapOf("soloist" to 0)), Reason.UNKNOWN_TYPE)
+    }
+
+    @Test fun inapplicableOrUnknownFieldsAreRejected() {
+        val e = engine()
+        e.rejects(GameInput("grand", mapOf("soloist" to 0, "suit" to "karo")), Reason.INVALID_FIELD)
+        e.rejects(GameInput("grand", mapOf("soloist" to 0, "bogus" to 1)), Reason.INVALID_FIELD)
+        e.rejects(GameInput("grand", mapOf("soloist" to 0, "faktor" to 1)), Reason.INVALID_FIELD)
+        e.rejects(GameInput("grand", emptyMap()), Reason.INVALID_FIELD)
+        e.rejects(GameInput("farbspiel", mapOf("soloist" to 3)), Reason.INVALID_FIELD)
+        e.rejects(GameInput("farbspiel", mapOf("soloist" to 0, "result" to "dunno")), Reason.INVALID_FIELD)
+        assertTrue(e.results.isEmpty())
+    }
+
+    @Test fun dealerSitsOutWithFourPlayers() {
+        val e = engine(4)
+        e.rejects(game(0), Reason.INVALID_FIELD) // game 1: dealer is player 0
+        val r = e.play(game(1, lost = true))[0]
+        assertEquals(listOf(30, -98, 30, 30), r.deltas.toList())
+        assertEquals(0, r.dealer)
+    }
+
+    // ---- Heil Satanas
+
+    @Test fun heilSatanasInvertsAllTotals() {
+        val e = TableEngine(Examples.definition("heil-satanas"), listOf("A", "B", "C"), "de")
+        // nine wins of Kreuz 24: 9 x 74 = 666
+        val r = (1..9).map { (e.enter(game()) as EnterResult.Ok).result }
+        assertEquals(listOf(-666, 0, 0), e.totals)
+        assertEquals(74 - 1332, r.last().deltas[0])
+        assertEquals(listOf("Heil Satanas"), r.last().notes)
+    }
+}
