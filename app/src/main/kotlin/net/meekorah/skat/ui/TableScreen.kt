@@ -225,8 +225,21 @@ private fun ScoreTable(viewModel: SkatViewModel) {
             }
         }
 
-        // Sum row
+        // Sum row (sheet only); after the last game the settlement and the final result follow
         FormaDivider(visible = true)
+        SumRow(stringResource(R.string.table_col_sum), viewModel.totals, hScrollState, signed = false)
+        val settlement = viewModel.settlement
+        if (viewModel.isSheetComplete && settlement.any { it != 0 }) {
+            SumRow(stringResource(R.string.table_settlement), settlement, hScrollState, signed = true)
+            FormaDivider(visible = true)
+            SumRow(stringResource(R.string.table_final), viewModel.totals.zip(settlement) { a, b -> a + b }, hScrollState, signed = false)
+        }
+    }
+}
+
+@Composable
+private fun SumRow(label: String, values: List<Int>, hScrollState: androidx.compose.foundation.ScrollState, signed: Boolean) {
+    run {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -234,20 +247,20 @@ private fun ScoreTable(viewModel: SkatViewModel) {
                 .padding(vertical = 10.dp)
         ) {
             FormaText(
-                text = stringResource(R.string.table_col_sum),
+                text = label,
                 style = FormaDesign.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.width(HeaderColumnWidth),
                 textAlign = TextAlign.Center
             )
-            for ((i, total) in viewModel.totals.withIndex()) {
+            for ((i, total) in values.withIndex()) {
                 val color = when {
                     total > 0 -> FormaDesign.colorScheme.primary
                     total < 0 -> FormaDesign.colorScheme.error
                     else -> FormaDesign.colorScheme.onSurface
                 }
                 FormaText(
-                    text = "$total",
+                    text = if (signed && total > 0) "+$total" else "$total",
                     style = FormaDesign.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = color,

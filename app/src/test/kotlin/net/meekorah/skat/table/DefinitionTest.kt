@@ -54,7 +54,8 @@ class DefinitionTest {
     }
 
     @Test fun rejectsBadExpressions() {
-        rejects(base.replaceFirst("\"delta\": \"lost ? -50 - 2 * value : 50 + value\"", "\"delta\": \"lost ? -50 - 2 * value : '50'\""), "Zweige")
+        rejects(base.replaceFirst("\"delta\": \"lost ? -2 * value : value\"", "\"delta\": \"lost ? -2 * value : '50'\""), "Zweige")
+        rejects(base.replaceFirst("\"into\": \"settlement\"", "\"into\": \"later\""), "into")
         rejects(base.replaceFirst("\"base\": \"24\"", "\"base\": \"unknownName\""), "unknownName")
         rejects(base.replaceFirst("\"value\": \"base\",", "\"value\": \"base > 0\","), "BOOL")
         rejects(base.replaceFirst("\"appliesTo\": \"isA('trump')\"", "\"appliesTo\": \"isA('nope')\""), "nope")

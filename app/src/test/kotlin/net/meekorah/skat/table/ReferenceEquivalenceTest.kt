@@ -72,7 +72,9 @@ class ReferenceEquivalenceTest {
                 assertTrue("rejected: $fields -> ${(r as? EnterResult.Rejected)?.message}", r is EnterResult.Ok)
                 r as EnterResult.Ok
                 assertEquals("value of $fields", ref.gameValue, r.result.value)
-                assertEquals("deltas of $fields", expected, r.result.deltas.toList())
+                val combined = r.result.deltas.indices.map { r.result.deltas[it] + r.result.settlement[it] }
+                assertEquals("sheet + settlement of $fields", expected, combined)
+                assertTrue("settlement only carries the bonuses of $fields", r.result.settlement.all { it == 0 || it == 50 || it == -50 || it == 40 || it == 30 })
                 games++
             }
         }

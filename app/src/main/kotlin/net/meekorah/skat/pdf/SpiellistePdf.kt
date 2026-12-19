@@ -22,7 +22,10 @@ import java.util.Locale
 class SheetData(
     val definition: Definition,
     val results: List<GameResult>,
+    /** Sheet totals (without settlement points). */
     val totals: List<Int>,
+    /** Settlement points per player (spec section 7, `into: settlement`); all zero if the definition has none. */
+    val settlement: List<Int>,
     val playerCount: Int,
     val sheetGames: Int,
     val lang: String,
@@ -79,7 +82,9 @@ object SpiellistePdf {
         repeat(n) { x += playerW; edges.add(x) }
         val tableRight = edges.last()
 
-        val footerH = FOOTER_ROW_H + LEGEND_LINES * LEGEND_LINE_H + 8f
+        // Sheet totals; if there are settlement points, the settlement and the final result follow
+        val footRows = if (d.settlement.any { it != 0 }) 3 else 1
+        val footerH = footRows * FOOTER_ROW_H + LEGEND_LINES * LEGEND_LINE_H + 8f
         val avail = PAGE_H - MARGIN - TOP - HEADER_H - footerH
         val rowH = minOf(18f, avail / rowCount)
         val textSize = minOf(9f, rowH * 0.72f)
@@ -109,7 +114,7 @@ object SpiellistePdf {
         val headLabels = fixedCols.map { it.first } + labels
         for (i in headLabels.indices) {
             c.drawText(fit(headLabels[i], edges[i + 1] - edges[i] - 2f, head), cellCenter(i), TOP + HEADER_H / 2 + 3f, head)
-            if (i > 0) c.drawLine(edges[i], TOP, edges[i], TOP + HEADER_H + rowH * rowCount + FOOTER_ROW_H, line)
+            if (i > 0) c.drawLine(edges[i], TOP, edges[i], TOP + HEADER_H + rowH * rowCount + footRows * FOOTER_ROW_H, line)
         }
 
         // Rows
@@ -139,12 +144,22 @@ object SpiellistePdf {
         val footTop = bodyTop + rowH * rowCount
         c.drawLine(MARGIN, footTop, tableRight, footTop, thick)
         val lp = Paint(bold).apply { textAlign = Paint.Align.LEFT; this.textSize = 9f }
-        c.drawText(ctx.getString(R.string.pdf_total), MARGIN + 4f, footTop + FOOTER_ROW_H / 2 + 3f, lp)
         val vp = Paint(bold).apply { this.textSize = 9f }
-        for (pi in 0 until n) {
-            c.drawText("${d.totals[pi]}", cellCenter(fixedCols.size + pi), footTop + FOOTER_ROW_H / 2 + 3f, vp)
+        fun footRow(row: Int, label: String, values: List<Int>, signed: Boolean) {
+            val top = footTop + row * FOOTER_ROW_H
+            if (row > 0) c.drawLine(MARGIN, top, tableRight, top, line)
+            c.drawText(label, MARGIN + 4f, top + FOOTER_ROW_H / 2 + 3f, lp)
+            for (pi in 0 until n) {
+                val v = values[pi]
+                c.drawText(if (signed && v > 0) "+$v" else "$v", cellCenter(fixedCols.size + pi), top + FOOTER_ROW_H / 2 + 3f, vp)
+            }
         }
-        c.drawRect(MARGIN, TOP, tableRight, footTop + FOOTER_ROW_H, thick)
+        footRow(0, ctx.getString(R.string.pdf_total), d.totals, false)
+        if (footRows == 3) {
+            footRow(1, ctx.getString(R.string.pdf_settlement), d.settlement, true)
+            footRow(2, ctx.getString(R.string.pdf_final), List(n) { d.totals[it] + d.settlement[it] }, false)
+        }
+        c.drawRect(MARGIN, TOP, tableRight, footTop + footRows * FOOTER_ROW_H, thick)
 
         // Legend: definition legend, abbreviations, notes
         val legendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); this.textSize = 7f }
@@ -156,7 +171,7 @@ object SpiellistePdf {
         if (abbrs.isNotEmpty()) lines.add(abbrs.joinToString(", "))
         val notes = d.results.filter { it.notes.isNotEmpty() }.joinToString("; ") { "${it.gameNo}: ${it.notes.joinToString(", ")}" }
         if (notes.isNotEmpty()) lines.add(ctx.getString(R.string.pdf_notes, notes))
-        var ly = footTop + FOOTER_ROW_H + 12f
+        var ly = footTop + footRows * FOOTER_ROW_H + 12f
         for (l in lines.flatMap { wrap(it, tableW, legendPaint) }.take(LEGEND_LINES)) {
             c.drawText(l, MARGIN, ly, legendPaint)
             ly += LEGEND_LINE_H

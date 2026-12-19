@@ -62,6 +62,17 @@ class ProtocolTest {
         assertTrue(Spielprotokoll.verify(def, Spielprotokoll.parseXml(def, xml.toByteArray()), "0".repeat(64)).isNotEmpty())
     }
 
+    @Test fun settlementIsPartOfTheProtocolAndChecked() {
+        val def = Examples.definition("unser-tisch")
+        val hash = Canonical.definitionHashHex(Examples.bytes("unser-tisch.json"))
+        val (_, names, engine) = play("unser-tisch", "unser-tisch").first()
+        val xml = Spielprotokoll.toXml(def, hash, names, Spielprotokoll.gamesOf(def, engine.results), "t")
+        assertTrue(xml.contains("<settlement player=\"0\">-50</settlement>"))
+        assertEquals(emptyList<String>(), Spielprotokoll.verify(def, Spielprotokoll.parseXml(def, xml.toByteArray()), hash))
+        val wrong = xml.replaceFirst("<settlement player=\"0\">-50<", "<settlement player=\"0\">-40<")
+        assertTrue(Spielprotokoll.verify(def, Spielprotokoll.parseXml(def, wrong.toByteArray()), hash).any { it.contains("Abrechnung") })
+    }
+
     @Test fun xmlEscapesNamesAndRejectsUnknownFields() {
         val def = Examples.definition("skatordnung")
         val xml = Spielprotokoll.toXml(def, "h", listOf("A&<\"B", "C", "D"), emptyList(), "t")

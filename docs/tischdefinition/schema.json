@@ -95,7 +95,8 @@
       "type": "object", "additionalProperties": false, "required": ["id", "who", "delta"],
       "properties": { "id": { "$ref": "#/$defs/ident" }, "description": { "$ref": "#/$defs/text" },
                       "who": { "$ref": "#/$defs/expr" }, "when": { "$ref": "#/$defs/expr" },
-                      "delta": { "$ref": "#/$defs/expr" } }
+                      "delta": { "$ref": "#/$defs/expr" },
+                      "into": { "enum": ["sheet", "settlement"] } }
     },
     "scoring": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scoringEntry" } },
     "gameType": {

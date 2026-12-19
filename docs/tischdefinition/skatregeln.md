@@ -39,12 +39,19 @@ Das Ergebnis erscheint in der Spielliste als **G** (gewonnen), **V** (verloren) 
 
 ## Wertung (Seeger / Seeger-Fabian)
 
-- **Solist, gewonnen:** `+ 50 + Spielwert`.
-- **Solist, verloren (auch überreizt):** `− 50 − 2 × Spielwert`.
-- **Bei verlorenem Spiel** bekommt **jeder andere** Spieler des Tischs – auch ein aussitzender Geber – **40** Punkte bei 3 Spielern (Seeger) bzw. **30** bei 4 oder 5 Spielern (Seeger-Fabian).
-- **Bei gewonnenem Spiel** bekommen die anderen 0.
+**Auf dem Blatt** (laufend) steht je Spiel nur der Spielwert:
 
-Der Stand jedes Spielers ist die Summe seiner Wertungen aller Spiele.
+- **Solist, gewonnen:** `+ Spielwert`.
+- **Solist, verloren (auch überreizt):** `− 2 × Spielwert`.
+- Die anderen Spieler bekommen auf dem Blatt 0.
+
+**In der Abrechnung** (einmal am Ende der Spielliste, vom Schreiber ausgerechnet):
+
+- **Solist, gewonnen:** `+ 50` je gewonnenem Spiel.
+- **Solist, verloren (auch überreizt):** `− 50` je verlorenem Spiel.
+- **Bei verlorenem Spiel** bekommt **jeder andere** Spieler des Tischs – auch ein aussitzender Geber – **40** Punkte bei 3 Spielern (Seeger) bzw. **30** bei 4 oder 5 Spielern (Seeger-Fabian).
+
+Der **Endstand** jedes Spielers ist die Summe der Blattpunkte aller Spiele plus seine Abrechnung. Alles, was auf Zwischenständen aufbaut (Schnapszahl, Bock-Auslöser, Trigger), liest nur das Blatt.
 
 ## Was bewusst fehlt
 

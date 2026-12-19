@@ -107,7 +107,7 @@ Groß-/Kleinschreibung zählt. Reserviert: `true`, `false`, `in`. `Konstante` is
 | `value` | int | endgültiger Spielwert (nach Modifikatoren). |
 | `lost` | bool | Ergebnis der Spielart-Formel `lost`. |
 | `target` | player | in `scoring[].delta`: der gerade betroffene Spieler. |
-| `total[p]`, `totalBefore[p]` | int | Stand von Spieler `p` jetzt / vor diesem Spiel (`p` ist ein `player`-Ausdruck; ungesetzt oder außerhalb → Fehler). |
+| `total[p]`, `totalBefore[p]` | int | Blattstand (ohne Abrechnungspunkte) von Spieler `p` jetzt / vor diesem Spiel (`p` ist ein `player`-Ausdruck; ungesetzt oder außerhalb → Fehler). |
 | *Zustand*`.…` | – | je Zustandstyp (Abschnitt 8). |
 | *Laufvariable* | player | in `foreach` und in den Quantoren. |
 
@@ -222,8 +222,14 @@ entweder eine eigene Wertung oder die globale. Das Wort `base` in einem Ausdruck
 `factor` (`int`, bei Überlauf Fehler) multipliziert. Alle zutreffenden Modifikatoren multiplizieren sich in Deklarationsreihenfolge, jeweils auf das Zwischenergebnis (Ganzzahlmultiplikation, keine Rundung). `abbr` steht als Kürzel in der Spielliste, wenn der
 Modifikator gilt. Ein `factor` ≤ 0 ist erlaubt (kein Sonderfall).
 
-**Wertung:** Liste `{ id, description?, who, when?, delta }`. `who` ist ein `playerSet`-Ausdruck, `when` ein `bool` (Standard wahr, einmal je Eintrag ausgewertet), `delta` ein `int`, ausgewertet **je betroffenem Spieler** (`target`).
-Das Ergebnis des Spiels ist je Spieler die Summe aller Einträge in Deklarationsreihenfolge. Das globale `scoring` (Wurzel) gilt für jede Spielart ohne eigenes `scoring`; mindestens eines von beiden muss für jede
+**Wertung:** Liste `{ id, description?, who, when?, delta, into? }`. `who` ist ein `playerSet`-Ausdruck, `when` ein `bool` (Standard wahr, einmal je Eintrag ausgewertet), `delta` ein `int`, ausgewertet **je betroffenem Spieler** (`target`).
+Das Ergebnis des Spiels ist je Spieler die Summe aller Einträge in Deklarationsreihenfolge. `into` bestimmt, wohin ein Eintrag bucht:
+
+- `"sheet"` (Standard): auf das **Blatt**. Diese Punkte stehen in der Spielliste (`deltas`) und bilden die laufenden Stände `total`.
+- `"settlement"`: in die **Abrechnung**. Diese Punkte (`settlement`) werden je Spiel mitgeführt, aber erst **nach dem Ende des Blatts** zu den Ständen addiert. Kein Ausdruck, kein Trigger und keine Pflicht sieht sie:
+  `total`, `totalBefore`, `adjust` usw. rechnen immer nur mit dem Blatt. Das entspricht dem Papier: Der Schreiber trägt laufend nur die Spielwerte ein und rechnet Gewinn-/Verlustpunkte erst am Ende des Blatts aus.
+
+Endstand je Spieler = Summe der Blattpunkte (nach allen Zuschlägen aus Triggern) + Summe der Abrechnungspunkte. Das globale `scoring` (Wurzel) gilt für jede Spielart ohne eigenes `scoring`; mindestens eines von beiden muss für jede
 nicht abstrakte Spielart existieren.
 
 ## 8. Zustand (`state`) und Aktionen
@@ -255,7 +261,7 @@ Die Reihenfolge ist fest. Dabei ist `gameNo` die Nummer des gerade eingetragenen
    gilt). Bei Fehler wird das Spiel nicht eingetragen und die Meldung der Verletzung gezeigt (`message`; bei `availableWhen` und Typfehlern ein Standardtext).
 2. **Rechengrößen:** wirksame Felder bestimmen, globales `derived`, `base`, `derived` der Spielart.
 3. **Wert:** `value` der Spielart, dann alle zutreffenden **Modifikatoren** → endgültiger `value`. Dann `lost`, dann `outcome`.
-4. **Wertung:** Deltas berechnen (Abschnitt 7) und auf die Stände buchen. `totalBefore[p]` bleibt der Stand vor diesem Spiel, `total[p]` ist der Stand jetzt.
+4. **Wertung:** Deltas berechnen (Abschnitt 7); Einträge mit `into: sheet` auf die Stände buchen, solche mit `into: settlement` nur in die Abrechnung des Spiels schreiben. `totalBefore[p]` bleibt der Stand vor diesem Spiel, `total[p]` ist der Stand jetzt.
 5. **Pflicht verbrauchen:** Für jede Pflicht (`obligations`) mit nicht leerer Warteschlange entfällt ihr Kopf (gilt für **jedes** gespielte Spiel, auch wenn `allowed` ohnehin wahr wäre).
 6. **Trigger `afterScore`** in Deklarationsreihenfolge. Jeder Trigger liest den Zustand und die Stände nach dem vorigen Trigger (einschließlich dessen `adjust`).
 7. **Trigger `afterTotals`** wie 6; sie sehen die Stände nach allen Zuschlägen aus Schritt 6.
@@ -281,7 +287,7 @@ in der Reihenfolge Spieler aufsteigend, dann `do`-Reihenfolge angewendet. Aktion
 - **`legend`:** lokalisierter Text unter der Spielliste.
 
 **Spielliste (PDF), Anzeigeregeln.** Die Darstellung ist nicht normativ, der Inhalt schon: Je Spiel Nummer, Name der Spielart, Angaben (Felder mit `showInSheet`, in Feldreihenfolge, durch Leerzeichen getrennt), Kürzel (`abbr` aller aktiven `bool`-Felder mit wahrem Wert und aller zutreffenden Modifikatoren),
-`outcome`, Spielwert, Badges, Anmerkungen aus `adjust`, Wertung (Deltas) je Spieler; unten die Summen je Spieler und `legend`; die Kürzel mit Namen dürfen als Legende ergänzt werden. Spaltenüberschriften je Spieler sind die Spielernamen.
+`outcome`, Spielwert, Badges, Anmerkungen aus `adjust`, Blattpunkte (Deltas) je Spieler; unten die Blattsummen je Spieler. Ist die Spielliste voll und gibt es Abrechnungspunkte, folgt darunter die **Abrechnung**: je Spieler die Summe der Abrechnungspunkte und der **Endstand** (Blattsumme + Abrechnung). Dazu `legend`; die Kürzel mit Namen dürfen als Legende ergänzt werden. Spaltenüberschriften je Spieler sind die Spielernamen.
 
 ## 11. Validierung und Grenzen
 
@@ -321,7 +327,7 @@ mit Spielart und Feldwerten – nie als fertige Wertungsformeln:
   "games": [
     { "gameType": "farbspiel",
       "fields": { "soloist": 0, "suit": "kreuz", "faktor": 3, "hand": true },
-      "result": { "value": 48, "deltas": [98, 0, 0] } } ] }
+      "result": { "value": 48, "deltas": [48, 0, 0], "settlement": [50, 0, 0] } } ] }
 ```
 
 Spieler sind überall **0-basiert** (Anzeige "Spieler 1" = Index 0). In `fields` fehlen Felder mit Standardwert und alle nicht anwendbaren; `playerSet` ist eine aufsteigende Liste,
@@ -339,7 +345,7 @@ Ein Prüfer akzeptiert ein Protokoll nur, wenn jedes Spiel nach Abschnitt 9 gül
     <field id="faktor">3</field>
     <field id="hand">true</field>
     <field id="verlierer">0 2</field>         <!-- playerSet: aufsteigende Indizes, Leerzeichen getrennt -->
-    <result value="48"><delta player="0">98</delta><delta player="1">0</delta><delta player="2">0</delta></result>
+    <result value="48"><delta player="0">48</delta><delta player="1">0</delta><delta player="2">0</delta><settlement player="0">50</settlement><settlement player="1">0</settlement><settlement player="2">0</settlement></result>
   </game>
 </spielprotokoll>
 ```
@@ -352,9 +358,13 @@ Geschrieben wird immer der **wirksame** Wert (Standard bei nicht aktiven Feldern
 **Einbettung ins PDF.** Das PDF enthält die **unveränderten Bytes** der benutzten Definitionsdatei als Anhang `tischdefinition.json`
 (mit Signatur, falls vorhanden) und das Spielprotokoll als `spielliste.xml`. Kennung der Definition ist der SHA-256 der kanonischen Form ohne `signature`.
 
+**Fortsetzen.** Ein PDF darf auch von einem **unfertigen** Tisch stammen (weniger Spiele als `sheet.games`). Es dient dann als Speicherstand: Eine Implementierung liest `tischdefinition.json` und `spielliste.xml`,
+prüft, dass die Kennung im Protokoll zur eingebetteten Definition passt, spielt alle Spiele nach Abschnitt 9 neu ein (abgelehnte Spiele oder abweichende `result`-Werte machen die Datei ungültig) und setzt den Tisch mit dem berechneten Zustand
+(Stände, Zustand, offene Pflichten) fort. Nichts davon wird aus dem PDF-Inhalt außer den beiden Anhängen übernommen. Die Definition aus einem PDF unterliegt denselben Prüfungen (und später derselben Signaturprüfung) wie jede geladene Definition.
+
 **Konformität.** `examples/*.vectors.json` enthalten Spiele mit erwarteten Ergebnissen. Ein Parser ist konform, wenn er alle Vektoren seiner
 Definition besteht und jeden Fehlerfall aus Abschnitt 11 ablehnt. Weitere Vektoren (Fehlerfälle, Grenzen) kommen mit der Implementierung dazu.
-Ein Vektor hat `name`, `playerCount`, `games` (`gameType`, `fields`) und `expect` (je Spiel `value` und `deltas`); optional `reject` (Index eines Spiels, das abgelehnt werden muss, statt `expect`).
+Ein Vektor hat `name`, `playerCount`, `games` (`gameType`, `fields`) und `expect` (je Spiel `value`, `deltas` und – falls die Definition `settlement`-Einträge hat – `settlement`; beides je Spieler); optional `reject` (Index eines Spiels, das abgelehnt werden muss, statt `expect`).
 
 ## 13. Offene Punkte
 

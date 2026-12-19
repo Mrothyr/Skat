@@ -61,7 +61,8 @@ class Field(
     }
 }
 
-class ScoreEntry(val id: String, val who: Compiled, val whenC: Compiled?, val delta: Compiled)
+/** [settle]: the points go to the end-of-sheet settlement (Abrechnung) instead of the running sheet. */
+class ScoreEntry(val id: String, val who: Compiled, val whenC: Compiled?, val delta: Compiled, val settle: Boolean = false)
 
 class GameTypeDef(
     val id: String,
@@ -431,8 +432,13 @@ object DefinitionLoader {
                     val who = Expr.compile(e.reqStr("who"), scope, T.SET)
                     val whenC = e.str("when")?.let { Expr.compile(it, scope, T.BOOL) }
                     val delta = Expr.compile(e.reqStr("delta"), deltaScope, T.INT)
+                    val settle = when (val into = e.str("into") ?: "sheet") {
+                        "sheet" -> false
+                        "settlement" -> true
+                        else -> e.fail("into muss sheet oder settlement sein, nicht '$into'")
+                    }
                     e.done()
-                    ScoreEntry(eid, who, whenC, delta)
+                    ScoreEntry(eid, who, whenC, delta, settle)
                 }
             }
 

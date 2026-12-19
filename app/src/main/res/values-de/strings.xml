@@ -10,6 +10,10 @@
     <string name="setup_rules_standard">Offizielle Skatordnung</string>
     <string name="setup_rules_load">Tischdefinition laden…</string>
     <string name="setup_rules_reset">Zurück zur offiziellen Skatordnung</string>
+    <string name="setup_resume">Tisch aus PDF fortsetzen…</string>
+    <string name="setup_resume_hint">Öffnet eine von dieser App gespeicherte Spielliste, auch eine unfertige.</string>
+    <string name="setup_resume_read_failed">Die Datei konnte nicht gelesen werden.</string>
+    <string name="setup_resume_error">Tisch nicht geladen: %1$s</string>
     <string name="setup_rules_error">Tischdefinition abgelehnt: %1$s</string>
     <string name="setup_rules_read_failed">Die Datei konnte nicht gelesen werden.</string>
 
@@ -24,7 +28,7 @@
     <string name="table_sheet_full_message">Alle Spiele sind gespielt. Erzeuge das PDF, um das Ergebnis zu behalten.</string>
 
     <string name="leave_title">Zur Einrichtung zurück?</string>
-    <string name="leave_message">Der aktuelle Spielstand geht verloren, sobald ein neues Spiel gestartet wird.</string>
+    <string name="leave_message">Speichere die Spielliste vorher als PDF, wenn du diesen Tisch später fortsetzen willst. Der aktuelle Spielstand geht verloren, sobald ein neues Spiel gestartet wird.</string>
     <string name="leave_confirm">Zurück</string>
     <string name="leave_cancel">Abbrechen</string>
 
@@ -48,6 +52,10 @@
     <string name="pdf_col_value">Wert</string>
     <string name="pdf_col_result">Erg.</string>
     <string name="pdf_total">Summe</string>
+    <string name="pdf_settlement">Abrechnung</string>
+    <string name="pdf_final">Endstand</string>
+    <string name="table_settlement">Abrechnung</string>
+    <string name="table_final">Endstand</string>
     <string name="pdf_notes">Anmerkungen: %1$s</string>
     <string name="pdf_saved">Gespeichert in Downloads: %1$s</string>
     <string name="pdf_save_failed">PDF konnte nicht gespeichert werden</string>

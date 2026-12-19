@@ -61,5 +61,13 @@ object PdfAttachment {
         }
     }
 
+    /** All embedded files of [pdf] by file name (empty if there are none). */
+    fun extract(pdf: ByteArray): Map<String, ByteArray> {
+        PDDocument.load(pdf).use { doc ->
+            val names = doc.documentCatalog.names?.embeddedFiles?.names ?: return emptyMap()
+            return names.mapValues { it.value.embeddedFile.toByteArray() }
+        }
+    }
+
     fun init(context: Context) = PDFBoxResourceLoader.init(context.applicationContext)
 }

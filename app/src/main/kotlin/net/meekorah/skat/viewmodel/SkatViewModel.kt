@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import net.meekorah.skat.pdf.PdfAttachment
+import net.meekorah.skat.protocol.ResumeError
+import net.meekorah.skat.protocol.TableResume
 import net.meekorah.skat.table.Definition
 import net.meekorah.skat.table.DefinitionError
 import net.meekorah.skat.table.DefinitionLoader
@@ -81,6 +84,7 @@ class SkatViewModel(app: Application) : AndroidViewModel(app) {
 
     val results: List<GameResult> get() { version; return engine?.results.orEmpty() }
     val totals: List<Int> get() { version; return engine?.totals ?: List(players.size) { 0 } }
+    val settlement: List<Int> get() { version; return engine?.settlement ?: List(players.size) { 0 } }
     val isSheetComplete: Boolean get() { version; return engine?.isSheetComplete ?: false }
     val nextGameNo: Int get() { version; return engine?.nextGameNo ?: 1 }
 
@@ -104,6 +108,38 @@ class SkatViewModel(app: Application) : AndroidViewModel(app) {
         engine = TableEngine(loaded.definition, players.toList(), lang)
         version++
         screen = Screen.TABLE
+    }
+
+    /** Message of the last failed attempt to continue a table from a PDF, null if none. */
+    var resumeError by mutableStateOf<String?>(null)
+        private set
+
+    fun dismissResumeError() { resumeError = null }
+
+    fun resumeFailed(message: String) { resumeError = message }
+
+    /**
+     * Continues a table from a Spielliste PDF (embedded definition and games). The table is recomputed
+     * from the games, so a changed or inconsistent file is rejected.
+     */
+    fun resumeFromPdf(pdf: ByteArray) {
+        try {
+            PdfAttachment.init(getApplication())
+            val files = try { PdfAttachment.extract(pdf) } catch (e: Exception) { throw ResumeError("Keine lesbare PDF-Datei: ${e.message}") }
+            val t = TableResume.fromAttachments(files, lang)
+            loaded = if (t.definitionBytes.contentEquals(standard.bytes)) standard else LoadedDefinition(t.definitionBytes, t.definition)
+            updatePlayerCount(t.playerNames.size)
+            for (i in t.playerNames.indices) playerNames[i] = t.playerNames[i]
+            players.clear()
+            players.addAll(t.playerNames)
+            engine = t.engine
+            definitionError = null
+            resumeError = null
+            version++
+            screen = Screen.TABLE
+        } catch (e: ResumeError) {
+            resumeError = e.message
+        }
     }
 
     fun backToSetup() {
@@ -134,6 +170,6 @@ class SkatViewModel(app: Application) : AndroidViewModel(app) {
     /** Data for the PDF scoresheet (without QR code; the export adds it). */
     fun sheetData(): net.meekorah.skat.pdf.SheetData? {
         val e = engine ?: return null
-        return net.meekorah.skat.pdf.SheetData(loaded.definition, e.results, e.totals, players.size, e.sheetGames, lang, null)
+        return net.meekorah.skat.pdf.SheetData(loaded.definition, e.results, e.totals, e.settlement, players.size, e.sheetGames, lang, null)
     }
 }

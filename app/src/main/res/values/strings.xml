@@ -12,6 +12,10 @@
     <string name="setup_rules_standard">Official Skat rules</string>
     <string name="setup_rules_load">Load table definition…</string>
     <string name="setup_rules_reset">Back to official rules</string>
+    <string name="setup_resume">Continue table from PDF…</string>
+    <string name="setup_resume_hint">Opens a scoresheet PDF saved by this app, including unfinished ones.</string>
+    <string name="setup_resume_read_failed">The file could not be read.</string>
+    <string name="setup_resume_error">Table not loaded: %1$s</string>
     <string name="setup_rules_error">Table definition rejected: %1$s</string>
     <string name="setup_rules_read_failed">The file could not be read.</string>
 
@@ -29,7 +33,7 @@
 
     <!-- Leave dialog. Confirmation button: goes back to setup, current table is lost -->
     <string name="leave_title">Back to setup?</string>
-    <string name="leave_message">The current scores are lost as soon as a new game is started.</string>
+    <string name="leave_message">Save the scoresheet as PDF first if you want to continue this table later. The current scores are lost as soon as a new game is started.</string>
     <string name="leave_confirm">Back</string>
     <string name="leave_cancel">Cancel</string>
 
@@ -53,6 +57,10 @@
     <string name="pdf_col_value">Value</string>
     <string name="pdf_col_result">Res.</string>
     <string name="pdf_total">Total</string>
+    <string name="pdf_settlement">Settlement</string>
+    <string name="pdf_final">Final</string>
+    <string name="table_settlement">Settlement</string>
+    <string name="table_final">Final</string>
     <string name="pdf_notes">Notes: %1$s</string>
     <string name="pdf_saved">Saved to Downloads: %1$s</string>
     <string name="pdf_save_failed">Could not save PDF</string>

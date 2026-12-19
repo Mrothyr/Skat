@@ -21,9 +21,10 @@ class VectorTest {
                 }
                 if (r is EnterResult.Rejected) fail("[$defId] ${v.name}: game $i rejected: ${r.message}")
                 r as EnterResult.Ok
-                val (value, deltas) = v.expect[i]
-                assertEquals("[$defId] ${v.name}: value of game $i", value, r.result.value)
-                assertEquals("[$defId] ${v.name}: deltas of game $i", deltas, r.result.deltas.toList())
+                val ex = v.expect[i]
+                assertEquals("[$defId] ${v.name}: value of game $i", ex.value, r.result.value)
+                assertEquals("[$defId] ${v.name}: deltas of game $i", ex.deltas, r.result.deltas.toList())
+                assertEquals("[$defId] ${v.name}: settlement of game $i", ex.settlement, r.result.settlement.toList())
             }
         }
     }

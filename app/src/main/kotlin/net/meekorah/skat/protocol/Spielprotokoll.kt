@@ -11,7 +11,7 @@ import java.io.ByteArrayInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** One game of a protocol: type, non-default field values and the claimed result. */
-class ProtocolGame(val gameType: String, val fields: Map<String, Any>, val value: Int?, val deltas: List<Int>?)
+class ProtocolGame(val gameType: String, val fields: Map<String, Any>, val value: Int?, val deltas: List<Int>?, val settlement: List<Int>? = null)
 
 class ParsedProtocol(
     val definitionHash: String,
@@ -36,7 +36,7 @@ object Spielprotokoll {
             if (f.type == FieldType.PLAYER) { if ((v as Int) >= 0) fields[f.id] = v }
             else if (v != f.default) fields[f.id] = v
         }
-        ProtocolGame(r.gameType.id, fields, r.value, r.deltas.toList())
+        ProtocolGame(r.gameType.id, fields, r.value, r.deltas.toList(), r.settlement.toList())
     }
 
     fun toXml(def: Definition, hashHex: String, playerNames: List<String>, games: List<ProtocolGame>, created: String): String {
@@ -57,6 +57,7 @@ object Spielprotokoll {
             if (g.value != null && g.deltas != null) {
                 sb.append("    <result value=\"${g.value}\">")
                 g.deltas.forEachIndexed { p, d -> sb.append("<delta player=\"$p\">$d</delta>") }
+                g.settlement?.forEachIndexed { p, d -> sb.append("<settlement player=\"$p\">$d</settlement>") }
                 sb.append("</result>\n")
             }
             sb.append("  </game>\n")
@@ -94,6 +95,7 @@ object Spielprotokoll {
         val fields = LinkedHashMap<String, Any>()
         var value: Int? = null
         var deltas: List<Int>? = null
+        var settlement: List<Int>? = null
         var n = g.firstChild
         while (n != null) {
             if (n is Element) when (n.localName) {
@@ -114,17 +116,20 @@ object Spielprotokoll {
                 "result" -> {
                     value = n.getAttribute("value").toInt()
                     val ds = ArrayList<Pair<Int, Int>>()
+                    val ss = ArrayList<Pair<Int, Int>>()
                     var d = n.firstChild
                     while (d != null) {
                         if (d is Element && d.localName == "delta") ds.add(d.getAttribute("player").toInt() to d.textContent.toInt())
+                        if (d is Element && d.localName == "settlement") ss.add(d.getAttribute("player").toInt() to d.textContent.toInt())
                         d = d.nextSibling
                     }
                     deltas = ds.sortedBy { it.first }.map { it.second }
+                    if (ss.isNotEmpty()) settlement = ss.sortedBy { it.first }.map { it.second }
                 }
             }
             n = n.nextSibling
         }
-        return ProtocolGame(g.getAttribute("gameType"), fields, value, deltas)
+        return ProtocolGame(g.getAttribute("gameType"), fields, value, deltas, settlement)
     }
 
     fun inputsOf(p: ParsedProtocol): List<GameInput> = p.games.map { GameInput(it.gameType, it.fields) }
@@ -141,6 +146,7 @@ object Spielprotokoll {
                 is EnterResult.Ok -> {
                     if (g.value != null && g.value != r.result.value) problems.add("Spiel ${i + 1}: Spielwert ${g.value} statt ${r.result.value}")
                     if (g.deltas != null && g.deltas != r.result.deltas.toList()) problems.add("Spiel ${i + 1}: Wertung ${g.deltas} statt ${r.result.deltas.toList()}")
+                    if (g.settlement != null && g.settlement != r.result.settlement.toList()) problems.add("Spiel ${i + 1}: Abrechnung ${g.settlement} statt ${r.result.settlement.toList()}")
                 }
             }
         }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.runtime.Composable
@@ -41,6 +42,16 @@ fun SetupScreen(viewModel: SkatViewModel) {
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             } catch (_: Exception) { null }
             if (bytes == null) viewModel.definitionReadFailed(readFailed) else viewModel.loadDefinition(bytes)
+        }
+    }
+
+    val resumeReadFailed = stringResource(R.string.setup_resume_read_failed)
+    val resumePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val bytes = try {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            } catch (_: Exception) { null }
+            if (bytes == null) viewModel.resumeFailed(resumeReadFailed) else viewModel.resumeFromPdf(bytes)
         }
     }
 
@@ -95,6 +106,27 @@ fun SetupScreen(viewModel: SkatViewModel) {
                 viewModel.definitionError?.let {
                     FormaText(
                         text = stringResource(R.string.setup_rules_error, it),
+                        style = FormaDesign.typography.bodySmall,
+                        color = FormaDesign.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            item {
+                FormaExpressiveGroup(title = stringResource(R.string.setup_resume)) {
+                    item {
+                        FormaListItem(
+                            headline = stringResource(R.string.setup_resume),
+                            supporting = stringResource(R.string.setup_resume_hint),
+                            leadingIcon = Icons.Default.PictureAsPdf,
+                            onClick = { resumePicker.launch(arrayOf("application/pdf")) },
+                        )
+                    }
+                }
+                viewModel.resumeError?.let {
+                    FormaText(
+                        text = stringResource(R.string.setup_resume_error, it),
                         style = FormaDesign.typography.bodySmall,
                         color = FormaDesign.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)

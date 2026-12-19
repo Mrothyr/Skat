@@ -10,7 +10,8 @@ object Examples {
     fun bytes(name: String): ByteArray = File(dir, name).readBytes()
     fun definition(id: String): Definition = DefinitionLoader.load(bytes("$id.json"))
 
-    class Vector(val name: String, val playerCount: Int, val games: List<GameInput>, val expect: List<Pair<Int, List<Int>>>, val reject: Int?)
+    class Expected(val value: Int, val deltas: List<Int>, val settlement: List<Int>)
+    class Vector(val name: String, val playerCount: Int, val games: List<GameInput>, val expect: List<Expected>, val reject: Int?)
 
     fun vectors(id: String): List<Vector> {
         val root = Json.parse(bytes("$id.vectors.json")) as JObject
@@ -32,7 +33,9 @@ object Examples {
             }
             val expect = ((o["expect"] as? JArray)?.items ?: emptyList()).map { e ->
                 val eo = (e as JObject).members
-                (eo["value"] as JInt).value to (eo["deltas"] as JArray).items.map { (it as JInt).value }
+                val deltas = (eo["deltas"] as JArray).items.map { (it as JInt).value }
+                val settle = (eo["settlement"] as? JArray)?.items?.map { (it as JInt).value } ?: List(deltas.size) { 0 }
+                Expected((eo["value"] as JInt).value, deltas, settle)
             }
             Vector((o["name"] as JString).value, (o["playerCount"] as JInt).value, games, expect, (o["reject"] as? JInt)?.value)
         }

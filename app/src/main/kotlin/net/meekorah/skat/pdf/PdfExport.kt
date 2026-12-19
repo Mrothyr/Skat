@@ -41,7 +41,7 @@ object PdfExport {
         }
         val hash = Canonical.definitionHash(definitionBytes)
         val withQr = SheetData(
-            data.definition, data.results, data.totals, data.playerCount, data.sheetGames, data.lang,
+            data.definition, data.results, data.totals, data.settlement, data.playerCount, data.sheetGames, data.lang,
             qrPayload = if (data.results.isEmpty()) null
             else SpielprotokollQr.encode(data.definition, hash.copyOf(4), data.playerCount, data.results),
         )

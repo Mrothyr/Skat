@@ -29,7 +29,8 @@ die Skatordnung in Worten in [`skatregeln.md`](skatregeln.md).
 | "Spielwert verdoppelt sich, wenn …" | `modifiers` | `{ "id":"kontra", "name":{…}, "when":"kontra", "factor":"2" }` |
 | "… nur für Spielart/Gruppe X" | `modifiers[].appliesTo` | `"appliesTo": "gameType.group == 'standard'"` |
 | "… wenn jedes N-te Spiel" | `modifiers[].when` mit `gameNo` | `"when": "gameNo % 5 == 0"` (Beispiel, nicht in den Dateien) |
-| "Spieler X bekommt/verliert Punkte, wenn …" | `scoring` | `{ "who":"except(all, soloist)", "when":"lost", "delta":"playerCount <= 3 ? 40 : 30" }` |
+| "Spieler X bekommt/verliert Punkte, wenn …" | `scoring` | `{ "who":"except(all, soloist)", "when":"lost", "delta":"playerCount <= 3 ? 40 : 30", "into":"settlement" }` |
+| "Das wird erst am Ende des Blatts abgerechnet" (nicht im Zwischenstand sichtbar, auch nicht für Schnapszahl & Co.) | `scoring` mit `"into": "settlement"` | `+50`/`−50`/40/30 der Skatordnung; ohne `into` bucht ein Eintrag auf das Blatt |
 | "Neue Spielart (Name, eigene Rechnung)" | `gameTypes` mit `value`, `lost`, `scoring` | `ramsch`: `value = augen × …`, eigene `scoring` |
 | "Variante einer Spielart (gleiche Rechnung, anderer Name)" | `gameTypes[].extends` | `saechsischeSpitze` erbt `grand` |
 | "Zusätzliche Angabe pro Spiel" | `fields` | `{ "id":"kontra", "type":"bool", "abbr":"K", "label":{…} }` |
@@ -57,7 +58,7 @@ Dieser Text gehört zu `examples/unser-tisch.json`. Rechts steht, wo die Regel i
 
 | Nr. | Regel in Worten | Baustein in `unser-tisch.json` |
 |---|---|---|
-| 1 | Es gilt die Skatordnung (Spielwerte, Seeger / Seeger-Fabian). | `gameTypes` `trump`/`farbspiel`/`grand`/`null`, globales `scoring` |
+| 1 | Es gilt die Skatordnung (Spielwerte, Seeger / Seeger-Fabian). Auf dem Blatt stehen nur die Spielwerte; +50/−50 und 40/30 rechnet der Schreiber erst am Ende ab. | `gameTypes` `trump`/`farbspiel`/`grand`/`null`, globales `scoring` (Blatt) und `scoring`-Einträge mit `into: settlement` |
 | 2 | **Kontra** verdoppelt den Spielwert, **Re** (nur nach Kontra) nochmals. Das gilt auch für Null. | Felder `kontra`, `re` (`enabledWhen`), Modifikatoren `kontra`, `re` (Gruppe `standard`) |
 | 3 | Ein **gewonnenes Kontra** (der Solist verliert) oder ein **gewonnenes Re** (der Solist gewinnt) startet einen **Bock**: die nächsten *Spielerzahl* Spiele zählen doppelt, ab dem nächsten Spiel. | Zustand `bock` (`windows`), Trigger `kontraBock`, Modifikator `bock` |
 | 4 | Ein weiterer Bock reiht sich **hinter** vorhandene ein; Böcke werden nicht übereinandergelegt. | `windows`-Regel (Spec 8), keine eigene Zeile nötig |
@@ -67,7 +68,7 @@ Dieser Text gehört zu `examples/unser-tisch.json`. Rechts steht, wo die Regel i
 | 8 | **Sächsische Spitze** zählt wie Grand (gleicher Spielwert). | `gameTypes` `saechsischeSpitze` (`extends: grand`) |
 | 9 | **Geteilter Arsch:** Hat der Solist genau 60 Augen, zählt das Spiel als verloren, und als Nächstes ist ein Ramsch Pflicht. Bei Gleichstand der Verlierer beim Ramsch verliert jeder den vollen Wert, und als Nächstes ist ein Ramsch Pflicht. | `result`-Option `geteilt`, Trigger `geteilterArschSolo`, `geteilterArschRamsch`, `scoring` `verlierer` |
 | 10 | Das **letzte Spiel** der Spielliste ist ein Ramsch. | Trigger `letztesSpiel` (nach Spiel `sheetGames − 1`) |
-| 11 | Erreicht ein Spieler eine **Schnapszahl** (alle Ziffern gleich, mindestens zwei, negative zählen, nur beim Erreichen), wird ein Ramsch gespielt – je Spieler einer. | Trigger `schnapszahl` (`afterTotals`, `foreach`) |
+| 11 | Erreicht ein Spieler eine **Schnapszahl** (alle Ziffern gleich, mindestens zwei, negative zählen, nur beim Erreichen; gemeint ist der Stand auf dem Blatt, ohne Abrechnung), wird ein Ramsch gespielt – je Spieler einer. | Trigger `schnapszahl` (`afterTotals`, `foreach`) |
 | 12 | Während ein **Pflichtramsch** offen ist, darf nur Ramsch gespielt werden – oder Grand Hand statt des Ramsch. | `obligations` `pflichtramsch` |
 | 13 | Ist ein Pflichtramsch offen, **endet die Spielliste nicht**; er und seine Folgen werden gespielt. | `sheet.continueWhile`, `maxGames` |
 

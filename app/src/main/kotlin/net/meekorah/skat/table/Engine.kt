@@ -13,7 +13,10 @@ class GameResult(
     val value: Int,
     val lost: Boolean,
     val outcome: String,
+    /** Sheet points of this game (running sheet, without settlement points). */
     val deltas: IntArray,
+    /** Settlement points of this game (`into: settlement`); only added to the totals at the end of the sheet. */
+    val settlement: IntArray,
     val totalsAfter: IntArray,
     /** Abbreviations of active bool fields and applied modifiers. */
     val markers: List<String>,
@@ -71,10 +74,16 @@ class TableEngine(
     val sheetGames: Int
     private var state = StateStore.initial(def)
     private val totalsArr = IntArray(playerCount)
+    private val settlementArr = IntArray(playerCount)
     private val resultList = ArrayList<GameResult>()
     private var complete = false
 
+    /** Running sheet totals, without settlement points. Rules and triggers only ever see these. */
     val totals: List<Int> get() = totalsArr.toList()
+    /** Sum of all settlement points so far. */
+    val settlement: List<Int> get() = settlementArr.toList()
+    /** Totals of the settlement (Abrechnung): sheet totals plus settlement points. */
+    val finalTotals: List<Int> get() = List(playerCount) { totalsArr[it] + settlementArr[it] }
     val results: List<GameResult> get() = resultList
     val nextGameNo: Int get() = resultList.size + 1
     val isSheetComplete: Boolean get() = complete
@@ -230,13 +239,15 @@ class TableEngine(
 
         // step 4: scoring
         val deltas = IntArray(playerCount)
+        val settle = IntArray(playerCount)
         for (e in gt.scoring) {
             if (e.whenC?.let { !(it.ev(env) as Boolean) } == true) continue
             val who = e.who.ev(env) as Int
             for (p in 0 until playerCount) {
                 if ((who shr p) and 1 == 0) continue
                 vars["target"] = p
-                deltas[p] = Math.addExact(deltas[p], e.delta.ev(env) as Int)
+                val target = if (e.settle) settle else deltas
+                target[p] = Math.addExact(target[p], e.delta.ev(env) as Int)
             }
             vars.remove("target")
         }
@@ -261,13 +272,13 @@ class TableEngine(
         // build the result
         val details = detailsOf(gt, effective)
         val result0 = GameResult(
-            gameNo, gt, dealerOf(gameNo), effective, value, lost, outcome, deltas, totals.copyOf(), markers, badges, notes, details,
+            gameNo, gt, dealerOf(gameNo), effective, value, lost, outcome, deltas, settle, totals.copyOf(), markers, badges, notes, details,
         )
         if (!commit) return EnterResult.Ok(result0)
 
         // commit
         state = st
-        for (p in 0 until playerCount) totalsArr[p] = totals[p]
+        for (p in 0 until playerCount) { totalsArr[p] = totals[p]; settlementArr[p] = Math.addExact(settlementArr[p], settle[p]) }
         val result = result0
         resultList.add(result)
 

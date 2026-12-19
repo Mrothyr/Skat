@@ -50,7 +50,10 @@ class UnserTischTest {
     @Test fun reWithoutKontraIsIgnored() = assertEquals(24, engine().play(game(re = true))[0].value)
 
     @Test fun lostGameWithKontraUsesDoubledValue() =
-        assertEquals(listOf(40, -50 - 96, 40), engine().play(game(1, lost = true, kontra = true))[0].deltas.toList())
+        engine().play(game(1, lost = true, kontra = true))[0].let {
+            assertEquals(listOf(0, -96, 0), it.deltas.toList())
+            assertEquals(listOf(40, -50, 40), it.settlement.toList())
+        }
 
     @Test fun nullGetsKontraAndRe() {
         val r = engine().play(GameInput("null", mapOf("soloist" to 0, "kontra" to true, "re" to true)))[0]
@@ -112,7 +115,7 @@ class UnserTischTest {
 
     @Test fun soloistWithSixtyAugenLosesAndForcesRamschNext() {
         val e = engine()
-        assertEquals(listOf(-98, 40, 40), e.play(game(result = "geteilt"))[0].deltas.toList())
+        assertEquals(listOf(-48, 0, 0), e.play(game(result = "geteilt"))[0].deltas.toList())
         assertEquals(1, e.obligationMessages().size)
         assertTrue(e.obligationMessages()[0].contains("Geteilter Arsch"))
     }
@@ -143,25 +146,33 @@ class UnserTischTest {
 
     @Test fun schnapszahlTriggersWhenReached() {
         val e = engine()
-        // Karo (9) x (2 + Hand) = 27 -> 50 + 27 = 77
-        val r = e.play(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "karo", "hand" to true)))[0]
-        assertEquals(77, r.totalsAfter[1])
+        // Pik (11) x (2 + Hand) = 33; the sheet shows game values only, the +50 comes with the settlement
+        val r = e.play(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "pik", "hand" to true)))[0]
+        assertEquals(33, r.totalsAfter[1])
         assertEquals(listOf("Pflichtramsch: Schnapszahl Spieler 2"), e.obligationMessages())
     }
 
     @Test fun schnapszahlNotRetriggeredWhileStayingOnIt() {
         val e = engine()
-        e.play(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "karo", "hand" to true)), ramsch(listOf(0), 0))
+        e.play(GameInput("farbspiel", mapOf("soloist" to 1, "suit" to "pik", "hand" to true)), ramsch(listOf(0), 0))
         assertTrue(e.obligationMessages().isEmpty())
     }
 
     @Test fun negativeTotalCountsAsSchnapszahl() {
         val e = engine()
-        // soloist 0 loses 98 each; opponents get 40 (40, 80, 120, ...). 3 losses of 98 = -294 no; use Null 23 lost: -96
-        // Reach -77? Not directly possible, so check -111 via Null (-96) + ... ; instead verify opponents path: 40 x k never equal digits
-        e.play(GameInput("null", mapOf("soloist" to 0, "result" to "lost")))
-        assertEquals(-96, e.totals[0])
-        assertTrue(e.obligationMessages().isEmpty())
+        // Ramsch loser with 22 Augen: -2 x 22 = -44
+        e.play(ramsch(listOf(0), 22))
+        assertEquals(-44, e.totals[0])
+        assertEquals(listOf("Pflichtramsch: Schnapszahl Spieler 1"), e.obligationMessages())
+    }
+
+    @Test fun settlementPointsAreInvisibleToTheSheetUntilTheEnd() {
+        val e = engine()
+        // 11 won games of 24: the sheet shows 264 for player 0 and only the settlement holds the +50 each
+        for (i in 1..11) e.play(game())
+        assertEquals(listOf(264, 0, 0), e.totals)
+        assertEquals(listOf(550, 0, 0), e.settlement)
+        assertEquals(listOf(814, 0, 0), e.finalTotals)
     }
 
     @Test fun lastGameOfSheetIsRamschAndContinuesWhileChained() {
@@ -210,7 +221,8 @@ class UnserTischTest {
         val e = engine(4)
         e.rejects(game(0), Reason.INVALID_FIELD) // game 1: dealer is player 0
         val r = e.play(game(1, lost = true))[0]
-        assertEquals(listOf(30, -98, 30, 30), r.deltas.toList())
+        assertEquals(listOf(0, -48, 0, 0), r.deltas.toList())
+        assertEquals(listOf(30, -50, 30, 30), r.settlement.toList())
         assertEquals(0, r.dealer)
     }
 
@@ -218,10 +230,13 @@ class UnserTischTest {
 
     @Test fun heilSatanasInvertsAllTotals() {
         val e = TableEngine(Examples.definition("heil-satanas"), listOf("A", "B", "C"), "de")
-        // nine wins of Kreuz 24: 9 x 74 = 666
-        val r = (1..9).map { (e.enter(game()) as EnterResult.Ok).result }
+        // 6 x Karo Hand (27) + 7 x Grand Hand (72) = 666 on the sheet; the settlement is not negated
+        val games = List(6) { GameInput("farbspiel", mapOf("soloist" to 0, "suit" to "karo", "hand" to true)) } +
+            List(7) { GameInput("grand", mapOf("soloist" to 0, "hand" to true)) }
+        val r = games.map { (e.enter(it) as EnterResult.Ok).result }
         assertEquals(listOf(-666, 0, 0), e.totals)
-        assertEquals(74 - 1332, r.last().deltas[0])
+        assertEquals(listOf(650, 0, 0), e.settlement)
+        assertEquals(72 - 1332, r.last().deltas[0])
         assertEquals(listOf("Heil Satanas"), r.last().notes)
     }
 }
@@ -247,7 +262,8 @@ class EngineApiTest {
         assertEquals(listOf(0, 0, 0), e.totals)
         assertEquals(1, e.nextGameNo)
         e.enter(input)
-        assertEquals(listOf(-146, 40, 40), e.totals)
+        assertEquals(listOf(-96, 0, 0), e.totals)
+        assertEquals(listOf(-50, 40, 40), e.settlement)
     }
 
     @Test fun fieldStatusReflectsApplicabilityAndEnabledState() {
