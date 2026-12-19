@@ -1,0 +1,66 @@
+{
+  "definition": "unser-tisch",
+  "note": "Von Hand nachgerechnet; Spieler 0-basiert. Zusätzlich zu den Vektoren der Skatordnung (Spielwerte unverändert).",
+  "vectors": [
+    { "name": "Gewonnenes Kontra startet Bock: nächstes Spiel x2, Ramsch im Bock x2",
+      "playerCount": 3,
+      "games": [
+        { "gameType": "farbspiel",
+          "fields": { "soloist": 0, "suit": "kreuz", "result": "lost", "kontra": true } },
+        { "gameType": "farbspiel",
+          "fields": { "soloist": 1, "suit": "kreuz" } },
+        { "gameType": "ramsch",
+          "fields": { "verlierer": [2], "augen": 45 } }
+      ],
+      "expect": [
+        { "value": 48, "deltas": [-146, 40, 40] },
+        { "value": 48, "deltas": [0, 98, 0] },
+        { "value": 90, "deltas": [0, 0, -180] }
+      ] },
+
+    { "name": "Jungfrau verdoppelt den Ramsch",
+      "playerCount": 3,
+      "games": [ { "gameType": "ramsch",
+                   "fields": { "verlierer": [1], "augen": 45, "jungfrau": true } } ],
+      "expect": [ { "value": 90, "deltas": [0, -180, 0] } ] },
+
+    { "name": "Durchmarsch: +120, startet Bock",
+      "playerCount": 3,
+      "games": [
+        { "gameType": "ramsch", "fields": { "durchmarsch": 2 } },
+        { "gameType": "farbspiel", "fields": { "soloist": 0, "suit": "kreuz" } }
+      ],
+      "expect": [
+        { "value": 120, "deltas": [0, 0, 120] },
+        { "value": 48, "deltas": [98, 0, 0] }
+      ] },
+
+    { "name": "Solist mit 60 Augen verliert und löst Pflichtramsch aus; Grand Hand darf ihn ersetzen",
+      "playerCount": 3,
+      "games": [
+        { "gameType": "farbspiel", "fields": { "soloist": 0, "suit": "kreuz", "result": "geteilt" } },
+        { "gameType": "grand", "fields": { "soloist": 1, "hand": true } }
+      ],
+      "expect": [
+        { "value": 24, "deltas": [-98, 40, 40] },
+        { "value": 72, "deltas": [0, 122, 0] }
+      ] },
+
+    { "name": "Schnapszahl: Erreichen von 77 verlangt einen Ramsch",
+      "playerCount": 3,
+      "games": [
+        { "gameType": "farbspiel", "fields": { "soloist": 1, "suit": "karo", "hand": true } },
+        { "gameType": "ramsch", "fields": { "verlierer": [0], "augen": 0 } }
+      ],
+      "expect": [
+        { "value": 27, "deltas": [0, 77, 0] },
+        { "value": 0, "deltas": [0, 0, 0] }
+      ] },
+
+    { "name": "Null mit Kontra und Re: x4",
+      "playerCount": 3,
+      "games": [ { "gameType": "null",
+                   "fields": { "soloist": 0, "kontra": true, "re": true } } ],
+      "expect": [ { "value": 92, "deltas": [142, 0, 0] } ] }
+  ]
+}

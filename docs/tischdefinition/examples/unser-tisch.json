@@ -1,0 +1,679 @@
+{
+  "schema": 2,
+  "id": "unser-tisch",
+  "version": "1.0.0",
+  "name": {
+    "de": "Unser Tisch",
+    "en": "Our table"
+  },
+  "description": {
+    "de": "Kontra/Re mit Bock, Ramsch (Jungfrau, Durchmarsch, Pflichtramsch, geteilter Arsch), Sächsische Spitze. Ramsch am Ende wird weitergespielt.",
+    "en": "Kontra/Re with Bock, Ramsch (Jungfrau, Durchmarsch, mandatory Ramsch, geteilter Arsch), Sächsische Spitze. Ramsch games continue after the last game."
+  },
+  "table": {
+    "players": {
+      "min": 3,
+      "max": 5
+    },
+    "dealer": {
+      "index": "index % playerCount",
+      "sitsOut": "playerCount >= 4"
+    }
+  },
+  "sheet": {
+    "games": "12 * playerCount",
+    "continueWhile": "pflicht.length > 0",
+    "maxGames": "12 * playerCount + 24"
+  },
+  "state": [
+    {
+      "id": "bock",
+      "description": {
+        "de": "Eingeplante Bock-Blöcke. Neue Blöcke reihen sich hinter vorhandene ein und überlappen nie.",
+        "en": "Scheduled Bock blocks. New blocks queue behind existing ones and never overlap."
+      },
+      "type": "windows",
+      "policy": "queue"
+    },
+    {
+      "id": "pflicht",
+      "description": {
+        "de": "Warteschlange offener Pflicht-Ramsche (Grund und ggf. Spieler).",
+        "en": "Queue of open mandatory Ramsch games (reason and optionally player)."
+      },
+      "type": "queue"
+    }
+  ],
+  "fields": [
+    {
+      "id": "soloist",
+      "type": "player",
+      "from": "active",
+      "label": {
+        "de": "Solist",
+        "en": "Soloist"
+      },
+      "appliesTo": "gameType.group == 'standard'"
+    },
+    {
+      "id": "suit",
+      "type": "enum",
+      "default": "kreuz",
+      "label": {
+        "de": "Farbe",
+        "en": "Suit"
+      },
+      "appliesTo": "gameType.id == 'farbspiel'",
+      "options": [
+        {
+          "id": "karo",
+          "label": {
+            "de": "♦ Karo"
+          },
+          "props": {
+            "base": 9
+          }
+        },
+        {
+          "id": "herz",
+          "label": {
+            "de": "♥ Herz"
+          },
+          "props": {
+            "base": 10
+          }
+        },
+        {
+          "id": "pik",
+          "label": {
+            "de": "♠ Pik"
+          },
+          "props": {
+            "base": 11
+          }
+        },
+        {
+          "id": "kreuz",
+          "label": {
+            "de": "♣ Kreuz"
+          },
+          "props": {
+            "base": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "nullVariant",
+      "type": "enum",
+      "default": "null",
+      "label": {
+        "de": "Null-Variante",
+        "en": "Null variant"
+      },
+      "appliesTo": "gameType.id == 'null'",
+      "options": [
+        {
+          "id": "null",
+          "label": {
+            "de": "Null"
+          },
+          "props": {
+            "value": 23
+          }
+        },
+        {
+          "id": "hand",
+          "label": {
+            "de": "Hand"
+          },
+          "props": {
+            "value": 35
+          }
+        },
+        {
+          "id": "ouvert",
+          "label": {
+            "de": "Ouvert"
+          },
+          "props": {
+            "value": 46
+          }
+        },
+        {
+          "id": "ouvertHand",
+          "label": {
+            "de": "O.Hand"
+          },
+          "props": {
+            "value": 59
+          }
+        }
+      ]
+    },
+    {
+      "id": "faktor",
+      "type": "int",
+      "min": 2,
+      "max": 12,
+      "default": 2,
+      "label": {
+        "de": "Spitzen + Spiel",
+        "en": "Matadors + game"
+      },
+      "appliesTo": "isA('trump')"
+    },
+    {
+      "id": "hand",
+      "type": "bool",
+      "abbr": "H",
+      "label": {
+        "de": "Hand"
+      },
+      "help": {
+        "de": "Ohne Skataufnahme",
+        "en": "Without picking up the Skat"
+      },
+      "appliesTo": "isA('trump')"
+    },
+    {
+      "id": "schneider",
+      "type": "bool",
+      "abbr": "S",
+      "label": {
+        "de": "Schneider"
+      },
+      "help": {
+        "de": "Gegner unter 30 Augen",
+        "en": "Opponents under 30 points"
+      },
+      "appliesTo": "isA('trump')"
+    },
+    {
+      "id": "schneiderAngesagt",
+      "type": "bool",
+      "abbr": "SA",
+      "label": {
+        "de": "Schneider angesagt"
+      },
+      "appliesTo": "isA('trump')",
+      "enabledWhen": "hand"
+    },
+    {
+      "id": "schwarz",
+      "type": "bool",
+      "abbr": "Sw",
+      "label": {
+        "de": "Schwarz"
+      },
+      "help": {
+        "de": "Alle Stiche",
+        "en": "All tricks"
+      },
+      "appliesTo": "isA('trump')"
+    },
+    {
+      "id": "schwarzAngesagt",
+      "type": "bool",
+      "abbr": "SwA",
+      "label": {
+        "de": "Schwarz angesagt"
+      },
+      "appliesTo": "isA('trump')",
+      "enabledWhen": "hand"
+    },
+    {
+      "id": "ouvert",
+      "type": "bool",
+      "abbr": "O",
+      "label": {
+        "de": "Ouvert"
+      },
+      "help": {
+        "de": "Offene Karten",
+        "en": "Cards played open"
+      },
+      "appliesTo": "isA('trump')",
+      "enabledWhen": "hand"
+    },
+    {
+      "id": "reizwert",
+      "type": "int",
+      "min": 0,
+      "max": 1023,
+      "default": 18,
+      "label": {
+        "de": "Reizwert",
+        "en": "Bid"
+      },
+      "appliesTo": "gameType.group == 'standard'"
+    },
+    {
+      "id": "result",
+      "type": "enum",
+      "default": "won",
+      "label": {
+        "de": "Ergebnis",
+        "en": "Result"
+      },
+      "appliesTo": "gameType.group == 'standard'",
+      "options": [
+        {
+          "id": "won",
+          "label": {
+            "de": "Gewonnen",
+            "en": "Won"
+          }
+        },
+        {
+          "id": "lost",
+          "label": {
+            "de": "Verloren",
+            "en": "Lost"
+          }
+        },
+        {
+          "id": "geteilt",
+          "label": {
+            "de": "Geteilt (60 Augen)",
+            "en": "Split (60 points)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kontra",
+      "type": "bool",
+      "abbr": "K",
+      "label": {
+        "de": "Kontra"
+      },
+      "appliesTo": "gameType.group == 'standard'"
+    },
+    {
+      "id": "re",
+      "type": "bool",
+      "abbr": "R",
+      "label": {
+        "de": "Re"
+      },
+      "appliesTo": "gameType.group == 'standard'",
+      "enabledWhen": "kontra"
+    },
+    {
+      "id": "durchmarsch",
+      "type": "player",
+      "from": "all",
+      "optional": true,
+      "label": {
+        "de": "Durchmarsch",
+        "en": "All tricks (Durchmarsch)"
+      },
+      "help": {
+        "de": "Spieler, der alle Stiche nahm",
+        "en": "Player who took all tricks"
+      },
+      "appliesTo": "gameType.id == 'ramsch'"
+    },
+    {
+      "id": "verlierer",
+      "type": "playerSet",
+      "label": {
+        "de": "Verlierer",
+        "en": "Loser"
+      },
+      "help": {
+        "de": "Mehrere bei Gleichstand der Augen",
+        "en": "Several on a tie of points"
+      },
+      "appliesTo": "gameType.id == 'ramsch'",
+      "enabledWhen": "!isSet(durchmarsch)"
+    },
+    {
+      "id": "augen",
+      "type": "int",
+      "min": 0,
+      "max": 120,
+      "default": 0,
+      "label": {
+        "de": "Augen des Verlierers",
+        "en": "Loser's points"
+      },
+      "appliesTo": "gameType.id == 'ramsch'",
+      "enabledWhen": "!isSet(durchmarsch)"
+    },
+    {
+      "id": "jungfrau",
+      "type": "bool",
+      "abbr": "J",
+      "label": {
+        "de": "Jungfrau"
+      },
+      "help": {
+        "de": "Genau ein Spieler ohne Stich",
+        "en": "Exactly one player without a trick"
+      },
+      "appliesTo": "gameType.id == 'ramsch'",
+      "enabledWhen": "!isSet(durchmarsch)"
+    }
+  ],
+  "gameTypes": [
+    {
+      "id": "trump",
+      "description": {
+        "de": "Gemeinsame Rechnung für Farb- und Grandspiele: Grundwert × (Spitzen+Spiel + Hand + Schneider + Schneider angesagt + Schwarz + Schwarz angesagt + Ouvert). Schwarz schließt Schneider ein; Ansagen und Ouvert zählen nur mit Hand. Liegt der Wert unter dem Reizwert, ist das Spiel überreizt: Es gilt als verloren, und der Spielwert ist das kleinste Vielfache des Grundwerts, das mindestens dem Reizwert entspricht.",
+        "en": "Shared calculation for suit and Grand games: base value × (matadors+game + hand + schneider + announced schneider + schwarz + announced schwarz + ouvert). Schwarz includes schneider; announcements and ouvert count only with hand. If the value is below the bid the game is overbid: it counts as lost and its value is the smallest multiple of the base value that is at least the bid."
+      },
+      "abstract": true,
+      "group": "standard",
+      "derived": [
+        {
+          "id": "schneiderEff",
+          "expr": "schneider || schwarz"
+        },
+        {
+          "id": "schneiderAnsEff",
+          "expr": "hand && (schneiderAngesagt || schwarzAngesagt)"
+        },
+        {
+          "id": "schwarzAnsEff",
+          "expr": "hand && schwarzAngesagt"
+        },
+        {
+          "id": "ouvertEff",
+          "expr": "hand && ouvert"
+        },
+        {
+          "id": "mult",
+          "expr": "faktor + int(hand) + int(schneiderEff) + int(schneiderAnsEff) + int(schwarz) + int(schwarzAnsEff) + int(ouvertEff)"
+        },
+        {
+          "id": "raw",
+          "expr": "base * mult"
+        },
+        {
+          "id": "ueberreizt",
+          "expr": "raw < reizwert"
+        }
+      ],
+      "value": "ueberreizt ? base * ceilDiv(reizwert, base) : raw",
+      "lost": "result != 'won' || ueberreizt",
+      "outcome": "ueberreizt ? 'Ü' : (lost ? 'V' : 'G')"
+    },
+    {
+      "id": "farbspiel",
+      "extends": "trump",
+      "name": {
+        "de": "Farbe",
+        "en": "Suit"
+      },
+      "description": {
+        "de": "Grundwert je Farbe: Karo 9, Herz 10, Pik 11, Kreuz 12.",
+        "en": "Base value by suit: diamonds 9, hearts 10, spades 11, clubs 12."
+      },
+      "base": "suit.base"
+    },
+    {
+      "id": "grand",
+      "extends": "trump",
+      "name": {
+        "de": "Grand"
+      },
+      "description": {
+        "de": "Grundwert 24.",
+        "en": "Base value 24."
+      },
+      "base": "24"
+    },
+    {
+      "id": "null",
+      "group": "standard",
+      "name": {
+        "de": "Null"
+      },
+      "description": {
+        "de": "Festwerte: Null 23, Hand 35, Ouvert 46, Ouvert Hand 59. Überreizt, wenn der Festwert unter dem Reizwert liegt.",
+        "en": "Fixed values: Null 23, Hand 35, Ouvert 46, Ouvert Hand 59. Overbid if the fixed value is below the bid."
+      },
+      "base": "nullVariant.value",
+      "derived": [
+        {
+          "id": "ueberreizt",
+          "expr": "base < reizwert"
+        }
+      ],
+      "value": "base",
+      "lost": "result != 'won' || ueberreizt",
+      "outcome": "ueberreizt ? 'Ü' : (lost ? 'V' : 'G')"
+    },
+    {
+      "id": "saechsischeSpitze",
+      "extends": "grand",
+      "name": {
+        "de": "Sächsische Spitze",
+        "en": "Saxon Spitze"
+      },
+      "description": {
+        "de": "Wie Grand gewertet (Grundwert 24, gleiche Multiplikatoren); gespielt mit umgekehrter Stärke: Sieben höchste Karte, Karo stärkste Farbe, Kartenwert unverändert.",
+        "en": "Scored like Grand (base 24, same multipliers); played with reversed strength: seven highest card, diamonds strongest suit, card values unchanged."
+      }
+    },
+    {
+      "id": "ramsch",
+      "group": "ramsch",
+      "name": {
+        "de": "Ramsch"
+      },
+      "description": {
+        "de": "Spielwert = Augen des Verlierers (Jungfrau ×2). Der Verlierer verliert 2 × Spielwert, alle anderen 0. Bei Durchmarsch: Spielwert 120, der Durchmarsch-Spieler bekommt +120.",
+        "en": "Game value = loser's points (Jungfrau ×2). The loser loses 2 × game value, all others 0. With Durchmarsch: value 120, the Durchmarsch player gets +120."
+      },
+      "value": "isSet(durchmarsch) ? 120 : augen * (jungfrau ? 2 : 1)",
+      "outcome": "isSet(durchmarsch) ? 'D' : 'Ra'",
+      "scoring": [
+        {
+          "id": "verlierer",
+          "description": {
+            "de": "Jeder Verlierer −2 × Spielwert.",
+            "en": "Each loser −2 × game value."
+          },
+          "who": "verlierer",
+          "when": "!isSet(durchmarsch)",
+          "delta": "-2 * value"
+        },
+        {
+          "id": "durchmarsch",
+          "description": {
+            "de": "Der Durchmarsch-Spieler bekommt +120.",
+            "en": "The Durchmarsch player gets +120."
+          },
+          "who": "set(durchmarsch)",
+          "delta": "value"
+        }
+      ]
+    }
+  ],
+  "modifiers": [
+    {
+      "id": "kontra",
+      "abbr": "K",
+      "name": {
+        "de": "Kontra"
+      },
+      "description": {
+        "de": "Kontra verdoppelt den Spielwert (auch bei Null).",
+        "en": "Kontra doubles the game value (also for Null)."
+      },
+      "appliesTo": "gameType.group == 'standard'",
+      "when": "kontra",
+      "factor": "2"
+    },
+    {
+      "id": "re",
+      "abbr": "R",
+      "name": {
+        "de": "Re"
+      },
+      "description": {
+        "de": "Re (nur nach Kontra) verdoppelt den Spielwert nochmals.",
+        "en": "Re (only after Kontra) doubles the game value again."
+      },
+      "appliesTo": "gameType.group == 'standard'",
+      "when": "kontra && re",
+      "factor": "2"
+    },
+    {
+      "id": "bock",
+      "abbr": "B",
+      "name": {
+        "de": "Bock"
+      },
+      "description": {
+        "de": "Bock: Spielwert × Faktor des laufenden Bock-Blocks, auch beim Ramsch.",
+        "en": "Bock: game value × factor of the running Bock block, also for Ramsch."
+      },
+      "when": "bock.active",
+      "factor": "bock.factor"
+    }
+  ],
+  "scoring": [
+    {
+      "id": "soloist",
+      "description": {
+        "de": "Solist: gewonnen 50 + Spielwert, verloren −50 − 2 × Spielwert.",
+        "en": "Soloist: won 50 + game value, lost −50 − 2 × game value."
+      },
+      "who": "set(soloist)",
+      "delta": "lost ? -50 - 2 * value : 50 + value"
+    },
+    {
+      "id": "opponents",
+      "description": {
+        "de": "Bei verlorenem Spiel bekommen alle anderen Spieler (auch ein aussitzender Geber) 40 Punkte bei 3 Spielern, 30 bei 4 oder 5.",
+        "en": "If the game is lost, every other player (including a dealer sitting out) gets 40 points with 3 players, 30 with 4 or 5."
+      },
+      "who": "except(all, soloist)",
+      "when": "lost",
+      "delta": "playerCount <= 3 ? 40 : 30"
+    }
+  ],
+  "validations": [
+    {
+      "id": "ramschVerlierer",
+      "description": {
+        "de": "Beim Ramsch ohne Durchmarsch muss mindestens ein Verlierer gewählt sein.",
+        "en": "A Ramsch without Durchmarsch needs at least one loser."
+      },
+      "check": "gameType.id != 'ramsch' || isSet(durchmarsch) || count(verlierer) >= 1",
+      "message": {
+        "de": "Beim Ramsch muss ein Verlierer gewählt werden.",
+        "en": "Choose a loser for Ramsch."
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "kontraBock",
+      "description": {
+        "de": "Gewonnenes Kontra (Solist verliert) oder gewonnenes Re (Solist gewinnt) startet einen Bock-Block über eine Runde (Spielerzahl Spiele), ab dem nächsten Spiel und hinter vorhandenen Blöcken.",
+        "en": "A won Kontra (soloist loses) or won Re (soloist wins) starts a Bock block of one round (playerCount games), from the next game and behind existing blocks."
+      },
+      "on": "afterScore",
+      "when": "(kontra && lost) || (re && !lost)",
+      "do": [
+        "bock.add(playerCount, 2)"
+      ]
+    },
+    {
+      "id": "durchmarschBock",
+      "description": {
+        "de": "Ein Durchmarsch startet einen Bock-Block.",
+        "en": "A Durchmarsch starts a Bock block."
+      },
+      "on": "afterScore",
+      "when": "isSet(durchmarsch)",
+      "do": [
+        "bock.add(playerCount, 2)"
+      ]
+    },
+    {
+      "id": "geteilterArschSolo",
+      "description": {
+        "de": "Hat der Solist genau 60 Augen (Ergebnis „geteilt“), gilt das Spiel als verloren, und als Nächstes ist ein Ramsch Pflicht.",
+        "en": "If the soloist has exactly 60 points (result \"split\") the game counts as lost and a Ramsch is mandatory next."
+      },
+      "on": "afterScore",
+      "when": "result == 'geteilt'",
+      "do": [
+        "pflicht.push('Geteilter Arsch')"
+      ]
+    },
+    {
+      "id": "geteilterArschRamsch",
+      "description": {
+        "de": "Gleichstand mehrerer Verlierer beim Ramsch: Jeder verliert den vollen Wert, und als Nächstes ist ein Ramsch Pflicht.",
+        "en": "Tie of several Ramsch losers: each loses the full value and a Ramsch is mandatory next."
+      },
+      "on": "afterScore",
+      "when": "gameType.id == 'ramsch' && count(verlierer) > 1",
+      "do": [
+        "pflicht.push('Geteilter Arsch')"
+      ]
+    },
+    {
+      "id": "letztesSpiel",
+      "description": {
+        "de": "Das letzte Spiel der Spielliste muss ein Ramsch sein. Die Pflicht wird nach dem vorletzten Spiel eingereiht.",
+        "en": "The last game of the sheet must be a Ramsch. The obligation is queued after the second-to-last game."
+      },
+      "on": "afterScore",
+      "when": "gameNo == sheetGames - 1",
+      "do": [
+        "pflicht.push('Letztes Spiel')"
+      ]
+    },
+    {
+      "id": "schnapszahl",
+      "description": {
+        "de": "Erreicht ein Spieler mit diesem Spiel einen Stand aus gleichen Ziffern (mindestens zwei Ziffern, negativ zählt, nur beim Erreichen), ist ein Ramsch Pflicht – je Spieler einer.",
+        "en": "If a player reaches a total of identical digits with this game (at least two digits, negatives count, only on reaching) a Ramsch is mandatory – one per player."
+      },
+      "on": "afterTotals",
+      "foreach": "p",
+      "when": "total[p] != totalBefore[p] && digitsEqual(total[p], 2)",
+      "do": [
+        "pflicht.push('Schnapszahl', p)"
+      ]
+    }
+  ],
+  "obligations": [
+    {
+      "id": "pflichtramsch",
+      "description": {
+        "de": "Solange ein Pflichtramsch offen ist, darf nur Ramsch oder Grand Hand gespielt werden. Offene Pflichten verlängern die Spielliste.",
+        "en": "While a mandatory Ramsch is open only Ramsch or Grand Hand may be played. Open obligations extend the sheet."
+      },
+      "queue": "pflicht",
+      "allowed": "gameType.id == 'ramsch' || (gameType.id == 'grand' && hand)",
+      "message": {
+        "de": "Pflichtramsch: {pflicht.head.text} {label(pflicht.head.player)}",
+        "en": "Mandatory Ramsch: {pflicht.head.text} {label(pflicht.head.player)}"
+      }
+    }
+  ],
+  "display": {
+    "badges": [
+      {
+        "when": "bock.active",
+        "text": {
+          "de": "Bock ×{bock.factor}",
+          "en": "Bock ×{bock.factor}"
+        }
+      }
+    ]
+  },
+  "legend": {
+    "de": "K = Kontra, R = Re, B = Bock, J = Jungfrau · G = gewonnen, V = verloren, Ü = überreizt, Ra = Ramsch, D = Durchmarsch",
+    "en": "K = Kontra, R = Re, B = Bock, J = Jungfrau · G = won, V = lost, Ü = overbid, Ra = Ramsch, D = Durchmarsch"
+  }
+}

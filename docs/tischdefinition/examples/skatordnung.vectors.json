@@ -1,0 +1,44 @@
+{
+  "definition": "skatordnung",
+  "note": "Von Hand nachgerechnete Testvektoren. Spieler sind 0-basiert. 'expect' je Spiel: Spielwert und Wertung je Spieler.",
+  "vectors": [
+    { "name": "Farbe Kreuz, Spitzen+Spiel 3, Hand, gewonnen (3 Spieler)",
+      "playerCount": 3,
+      "games": [ { "gameType": "farbspiel",
+                   "fields": { "soloist": 0, "suit": "kreuz", "faktor": 3, "hand": true } } ],
+      "expect": [ { "value": 48, "deltas": [98, 0, 0] } ] },
+
+    { "name": "Grand verloren (3 Spieler): Gegenspieler je +40",
+      "playerCount": 3,
+      "games": [ { "gameType": "grand", "fields": { "soloist": 1, "result": "lost" } } ],
+      "expect": [ { "value": 48, "deltas": [40, -146, 40] } ] },
+
+    { "name": "Überreizt (4 Spieler, Geber 0 sitzt aus, bekommt +30 mit)",
+      "playerCount": 4,
+      "games": [ { "gameType": "farbspiel",
+                   "fields": { "soloist": 1, "suit": "karo", "reizwert": 20 } } ],
+      "expect": [ { "value": 27, "deltas": [30, -104, 30, 30] } ] },
+
+    { "name": "Null Ouvert Hand gewonnen",
+      "playerCount": 3,
+      "games": [ { "gameType": "null",
+                   "fields": { "soloist": 2, "nullVariant": "ouvertHand" } } ],
+      "expect": [ { "value": 59, "deltas": [0, 0, 109] } ] },
+
+    { "name": "Null überreizt (Reizwert 24 > 23) gilt als verloren",
+      "playerCount": 3,
+      "games": [ { "gameType": "null", "fields": { "soloist": 2, "reizwert": 24 } } ],
+      "expect": [ { "value": 23, "deltas": [40, 40, -96] } ] },
+
+    { "name": "Schwarz schließt Schneider ein",
+      "playerCount": 3,
+      "games": [ { "gameType": "farbspiel", "fields": { "soloist": 0, "schwarz": true } } ],
+      "expect": [ { "value": 48, "deltas": [98, 0, 0] } ] },
+
+    { "name": "Ansagen und Ouvert zählen nur mit Hand",
+      "playerCount": 3,
+      "games": [ { "gameType": "farbspiel",
+                   "fields": { "soloist": 0, "schneiderAngesagt": true, "ouvert": true } } ],
+      "expect": [ { "value": 24, "deltas": [74, 0, 0] } ] }
+  ]
+}

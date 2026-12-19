@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:meekorah:skat:tischdefinition:2",
+  "title": "Tischdefinition (Schema 2)",
+  "description": "Strukturprüfung. Ausdrücke sind hier nur Strings; Typen, Sichtbarkeit, Verweise und Grenzen prüft der Lader (spec.md Abschnitte 3, 11).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "version", "name", "table", "sheet", "fields", "gameTypes"],
+  "properties": {
+    "schema": { "const": 2 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "name": { "$ref": "#/$defs/text" },
+    "description": { "$ref": "#/$defs/text" },
+    "table": {
+      "type": "object", "additionalProperties": false, "required": ["players", "dealer"],
+      "properties": {
+        "players": {
+          "type": "object", "additionalProperties": false, "required": ["min", "max"],
+          "properties": { "min": { "type": "integer", "minimum": 2, "maximum": 8 },
+                          "max": { "type": "integer", "minimum": 2, "maximum": 8 } }
+        },
+        "dealer": {
+          "type": "object", "additionalProperties": false, "required": ["index", "sitsOut"],
+          "properties": { "index": { "$ref": "#/$defs/expr" }, "sitsOut": { "$ref": "#/$defs/expr" } }
+        }
+      }
+    },
+    "sheet": {
+      "type": "object", "additionalProperties": false, "required": ["games"],
+      "properties": { "games": { "$ref": "#/$defs/expr" },
+                      "continueWhile": { "$ref": "#/$defs/expr" },
+                      "maxGames": { "$ref": "#/$defs/expr" } }
+    },
+    "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } },
+    "derived": { "type": "array", "items": { "$ref": "#/$defs/derivedItem" } },
+    "gameTypes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/gameType" } },
+    "modifiers": { "type": "array", "items": { "$ref": "#/$defs/modifier" } },
+    "scoring": { "$ref": "#/$defs/scoring" },
+    "state": { "type": "array", "items": { "$ref": "#/$defs/state" } },
+    "triggers": { "type": "array", "items": { "$ref": "#/$defs/trigger" } },
+    "obligations": { "type": "array", "items": { "$ref": "#/$defs/obligation" } },
+    "validations": { "type": "array", "items": { "$ref": "#/$defs/validation" } },
+    "display": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "badges": { "type": "array", "items": {
+        "type": "object", "additionalProperties": false, "required": ["when", "text"],
+        "properties": { "when": { "$ref": "#/$defs/expr" }, "text": { "$ref": "#/$defs/text" } } } } }
+    },
+    "legend": { "$ref": "#/$defs/text" },
+    "signature": { "type": "object" }
+  },
+  "$defs": {
+    "expr": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "text": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "patternProperties": { "^[a-z]{2,3}(-[A-Za-z0-9]+)*$": { "type": "string" } }
+    },
+    "ident": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+    "const": { "type": ["integer", "string", "boolean"] },
+    "action": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "derivedItem": {
+      "type": "object", "additionalProperties": false, "required": ["id", "expr"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "expr": { "$ref": "#/$defs/expr" } }
+    },
+    "field": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ident" },
+        "type": { "enum": ["bool", "int", "enum", "player", "playerSet"] },
+        "min": { "type": "integer" }, "max": { "type": "integer" },
+        "options": { "type": "array", "minItems": 1, "items": {
+          "type": "object", "additionalProperties": false, "required": ["id", "label"],
+          "properties": { "id": { "$ref": "#/$defs/ident" }, "label": { "$ref": "#/$defs/text" },
+                          "description": { "$ref": "#/$defs/text" },
+                          "props": { "type": "object", "additionalProperties": { "$ref": "#/$defs/const" } } } } },
+        "from": { "enum": ["active", "all"] },
+        "optional": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/const" },
+        "label": { "$ref": "#/$defs/text" },
+        "help": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "abbr": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "appliesTo": { "$ref": "#/$defs/expr" },
+        "enabledWhen": { "$ref": "#/$defs/expr" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "int" } } }, "then": { "required": ["min", "max"] } },
+        { "if": { "properties": { "type": { "const": "enum" } } }, "then": { "required": ["options"] } },
+        { "if": { "properties": { "type": { "const": "player" } } }, "then": { "required": ["from"], "not": { "required": ["default"] } } }
+      ]
+    },
+    "scoringEntry": {
+      "type": "object", "additionalProperties": false, "required": ["id", "who", "delta"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "description": { "$ref": "#/$defs/text" },
+                      "who": { "$ref": "#/$defs/expr" }, "when": { "$ref": "#/$defs/expr" },
+                      "delta": { "$ref": "#/$defs/expr" } }
+    },
+    "scoring": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scoringEntry" } },
+    "gameType": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ident" },
+        "name": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "group": { "$ref": "#/$defs/ident" },
+        "abstract": { "type": "boolean" },
+        "extends": { "$ref": "#/$defs/ident" },
+        "base": { "$ref": "#/$defs/expr" },
+        "derived": { "type": "array", "items": { "$ref": "#/$defs/derivedItem" } },
+        "value": { "$ref": "#/$defs/expr" },
+        "lost": { "$ref": "#/$defs/expr" },
+        "outcome": { "$ref": "#/$defs/expr" },
+        "scoring": { "$ref": "#/$defs/scoring" },
+        "availableWhen": { "$ref": "#/$defs/expr" }
+      }
+    },
+    "modifier": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "factor"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "name": { "$ref": "#/$defs/text" },
+                      "description": { "$ref": "#/$defs/text" },
+                      "abbr": { "type": "string", "minLength": 1, "maxLength": 4 },
+                      "appliesTo": { "$ref": "#/$defs/expr" }, "when": { "$ref": "#/$defs/expr" },
+                      "factor": { "$ref": "#/$defs/expr" } }
+    },
+    "state": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "description": { "$ref": "#/$defs/text" },
+                      "type": { "enum": ["counter", "queue", "windows"] },
+                      "initial": { "type": "integer" },
+                      "policy": { "const": "queue" } },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "windows" } } }, "then": { "required": ["policy"] } },
+        { "if": { "properties": { "type": { "enum": ["counter", "queue"] } } }, "then": { "not": { "required": ["policy"] } } },
+        { "if": { "properties": { "type": { "enum": ["queue", "windows"] } } }, "then": { "not": { "required": ["initial"] } } }
+      ]
+    },
+    "trigger": {
+      "type": "object", "additionalProperties": false, "required": ["id", "on", "do"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "description": { "$ref": "#/$defs/text" },
+                      "on": { "enum": ["afterScore", "afterTotals"] },
+                      "foreach": { "$ref": "#/$defs/ident" },
+                      "when": { "$ref": "#/$defs/expr" },
+                      "do": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/action" } } }
+    },
+    "obligation": {
+      "type": "object", "additionalProperties": false, "required": ["id", "queue", "allowed", "message"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "description": { "$ref": "#/$defs/text" },
+                      "queue": { "$ref": "#/$defs/ident" }, "allowed": { "$ref": "#/$defs/expr" },
+                      "message": { "$ref": "#/$defs/text" } }
+    },
+    "validation": {
+      "type": "object", "additionalProperties": false, "required": ["id", "check", "message"],
+      "properties": { "id": { "$ref": "#/$defs/ident" }, "description": { "$ref": "#/$defs/text" },
+                      "check": { "$ref": "#/$defs/expr" }, "message": { "$ref": "#/$defs/text" } }
+    }
+  }
+}
